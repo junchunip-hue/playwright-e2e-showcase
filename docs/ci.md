@@ -64,6 +64,10 @@ The nightly's GitHub Pages site, built by the `summary` job because only it has 
   trace viewer goes back to its test. `pages-site.mjs` builds it into the results page; the workflow adds it to both
   reports and their trace viewers after `report-lightbox.mjs`. Its links to the results page and the README are
   absolute, so a report downloaded as an artifact has them too.
+- **Requirements traceability** on the landing page: each requirement (the risk table of
+  [test-strategy.md](test-strategy.md#2-risk-based-prioritisation), R1, R2, …) with its tests' latest result in both
+  languages, and `/xray/xray-typescript.json`, `/xray/xray-java.json`: the same run in Xray's JSON import format, one
+  Test Execution per language (`scripts/export-xray.mjs`, [ADR 0016](decisions/0016-xray-export-and-traceability.md)).
 - `badge.json`, which the "nightly tests" badge reads (shields.io endpoint): all test runs of both languages, coloured
   like the verdict (green passed, yellow passed with flaky, red failed); `streak.json` and `history.json` (below).
 **Merging:** a ruleset on `master` makes the PR pipeline a real gate: every change goes through a pull request, and
@@ -97,6 +101,7 @@ test run red or stall it:
 | `junit-reports-traces` / `junit-reports-nightly-traces` | Java failure only | Playwright traces of the failed Java tests |
 | `blob-report-<shard>`, `blob-report-control`, `blob-report-performance` | nightly | Results of each shard and of the failure controls, merged by `merge-reports` |
 | `k6-summary` | nightly | k6's summary of the same load and budget as N4 (`k6-summary.json`, console output) |
+| `xray-import` | nightly | The run in Xray's JSON import format: `xray-typescript.json`, `xray-java.json` |
 | `visual-baselines-report` | `update-snapshots` label | HTML report of the baseline run |
 
 **Nightly mechanics:** each shard boots its own Toolshop (no shared data between shards) and writes a blob report.
