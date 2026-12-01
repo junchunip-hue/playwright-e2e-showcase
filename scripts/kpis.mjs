@@ -2,7 +2,8 @@
 //   feedback   PR feedback loop: minutes from a push to a PR until the PR gate's verdict (scripts/pr-feedback.mjs)
 //   flake      flake rate: nightlies of the last 30 days with a test that passed only on a retry (history.json); the
 //              share of test runs as well, for the nightlies that recorded their counts
-//   detection  the failure controls caught tonight; red PR gate runs (stopped before master) vs red nightlies on master
+//   detection  containment: of the red runs in 30 days, the share the PR gate stopped before master (red PR gate runs
+//              vs red nightlies on master); and the failure controls caught tonight
 //   drift      cross-language drift: A, U and S IDs not run in both languages, or with a different result (summary.json)
 // Used by scripts/pages-site.mjs, which shows them as cards and publishes kpis.json and the README's KPI badges.
 
@@ -42,6 +43,8 @@ export function flake(history, today) {
     tests,
     flakyTests,
     rate: tests ? flakyTests / tests : null,
+    // One entry per nightly, oldest first, for the strip on the results page.
+    runs: recent.map((r) => ({ run: r.run, id: r.id, date: r.date, verdict: r.verdict })),
   };
 }
 
@@ -74,6 +77,11 @@ export function detection(summary, history, feedback, today) {
     redPrRuns: feedback?.failedRuns ?? null,
     stoppedPrs: feedback?.stoppedPrs ?? null,
     prs: feedback?.prs ?? null,
+    // Containment: of the red runs, the share stopped before master. Null without the PR gate's runs, or with no red run.
+    contained:
+      feedback && feedback.failedRuns + recent.filter((r) => r.verdict === 'failed').length
+        ? feedback.failedRuns / (feedback.failedRuns + recent.filter((r) => r.verdict === 'failed').length)
+        : null,
   };
 }
 
@@ -89,7 +97,10 @@ export function kpis({ summary, history, feedback, today = new Date() }) {
     window: { days: WINDOW_DAYS, from: since(today), to: today.toISOString().slice(0, 10) },
     feedback: feedback ? { ...feedback, status: level(feedback.medianMinutes ?? null, 10, 20) } : null,
     flake: { ...f, status: level(f.nightlyRate, 0, 0.02) },
-    detection: { ...x, status: !x.controls ? 'none' : !allCaught ? 'bad' : x.redNightlies ? 'warn' : 'ok' },
+    detection: {
+      ...x,
+      status: x.controls && !allCaught ? 'bad' : x.redNightlies ? 'warn' : x.controls ? 'ok' : 'none',
+    },
     drift: { ...d, status: level(d.rate, 0, 0) },
   };
 }
@@ -107,8 +118,8 @@ export function badges(k) {
     },
     'kpi-flake.json': {
       schemaVersion: 1,
-      label: 'flake rate (30 days)',
-      message: `${percent(k.flake.nightlyRate)} of nightlies`,
+      label: 'flaky nightlies (30 days)',
+      message: percent(k.flake.nightlyRate),
       color: COLOR[k.flake.status],
     },
     'kpi-drift.json': {

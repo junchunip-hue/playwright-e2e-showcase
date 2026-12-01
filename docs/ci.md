@@ -69,10 +69,12 @@ The nightly's GitHub Pages site, built by the `summary` job because only it has 
   [test-strategy.md](test-strategy.md#2-risk-based-prioritisation), R1, R2, …) with its tests' latest result in both
   languages, and `/xray/xray-typescript.json`, `/xray/xray-java.json`: the same run in Xray's JSON import format, one
   Test Execution per language (`scripts/export-xray.mjs`, [ADR 0016](decisions/0016-xray-export-and-traceability.md)).
-- **Quality KPIs** right below the verdict ([ADR 0018](decisions/0018-quality-kpis-from-pipeline-data.md)): PR
-  feedback loop, flake rate, defect detection and cross-language drift over 30 days (`scripts/kpis.mjs`; the PR gate's
-  runs from the GitHub API by `scripts/pr-feedback.mjs`), with their inputs in `kpis.json` and three README badges
-  (`kpi-feedback.json`, `kpi-flake.json`, `kpi-drift.json`). A missing input leaves its card "not measured".
+- **Quality KPIs** right below the verdict ([ADR 0018](decisions/0018-quality-kpis-from-pipeline-data.md)): four
+  tiles (PR feedback, flaky nightlies, caught before master, TS ↔ Java drift, over 30 days) and the charts behind them
+  as inline SVG: PR feedback per day against its target, where red runs were stopped, the nightlies of the window,
+  the IDs by language (`scripts/kpis.mjs`; the PR gate's runs from the GitHub API by `scripts/pr-feedback.mjs`). Inputs
+  in `kpis.json`, three README badges (`kpi-feedback.json`, `kpi-flake.json`, `kpi-drift.json`). A missing input
+  leaves its tile "not measured".
 - `badge.json`, which the "nightly tests" badge reads (shields.io endpoint): all test runs of both languages, coloured
   like the verdict (green passed, yellow passed with flaky, red failed); `streak.json` and `history.json` (below).
 **Merging:** a ruleset on `master` makes the PR pipeline a real gate: every change goes through a pull request, and

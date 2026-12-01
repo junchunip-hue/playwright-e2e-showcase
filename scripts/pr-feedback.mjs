@@ -48,6 +48,19 @@ const result = {
   p90Minutes: round(percentile(minutes, 90)),
   failedRuns: failed.length,
   stoppedPrs: new Set(failed.map(pr)).size,
+  // The trend on the results page: one point per day with a verdict (UTC), oldest first.
+  daily: [...Map.groupBy(verdicts, (r) => r.created_at.slice(0, 10))]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, day]) => {
+      const m = day.map((r) => (Date.parse(r.updated_at) - Date.parse(r.created_at)) / 60_000);
+      return {
+        date,
+        runs: day.length,
+        failed: day.filter((r) => r.conclusion === 'failure').length,
+        medianMinutes: round(percentile(m, 50)),
+        p90Minutes: round(percentile(m, 90)),
+      };
+    }),
 };
 writeFileSync(outFile, `${JSON.stringify(result, null, 2)}\n`);
 console.log(
