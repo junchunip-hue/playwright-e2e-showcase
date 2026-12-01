@@ -86,11 +86,26 @@ h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid 
 .big{font-size:28px;font-weight:600}.button{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);text-decoration:none;background:var(--bg)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}code{font:12.5px ${CODE_FONT};font-variant-ligatures:none}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0 0 16px}
-.kpi{border:1px solid var(--line);border-left:5px solid var(--skip-line);border-radius:8px;padding:12px 14px;background:var(--card)}
-.kpi h3{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.kpi .big{margin:2px 0}.kpi p{margin:4px 0 0;font-size:13.5px}.kpi-ok{border-left-color:var(--ok-line)}
-.kpi-warn{border-left-color:var(--flaky-line)}.kpi-bad{border-left-color:var(--bad-line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 10px}
+.kpi{border-radius:8px;padding:12px 14px;background:var(--card);border:1px solid var(--line)}
+.kpi-label{font-size:13px;color:var(--muted)}.kpi-value{font-size:30px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi-value span{font-size:15px;font-weight:400;color:var(--muted)}.kpi-note{font-size:13px;color:var(--muted)}
+.kpi-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--skip-line)}
+.kpi-ok .kpi-dot{background:var(--ok-line)}.kpi-warn .kpi-dot{background:var(--flaky-line)}.kpi-bad .kpi-dot{background:var(--bad-line)}
+.charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-bottom:10px}.charts.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:700px){.charts,.charts.even{grid-template-columns:minmax(0,1fr)}}
+.chart{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px}figcaption{font-size:13px;color:var(--muted);margin-bottom:6px}
+.chart svg{width:100%;height:auto;display:block}.ch-grid{stroke:var(--line);stroke-width:1}.ch-text{fill:var(--muted);font-size:11px}
+.ch-target{stroke:var(--ok-line);stroke-width:1.5;stroke-dasharray:5 4}.ch-median{fill:none;stroke:var(--link);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-p90{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 3}.ch-point{fill:var(--link);stroke:var(--bg);stroke-width:2}
+.ring-bg{fill:none;stroke:var(--line);stroke-width:16}.ring-escaped{stroke:var(--bad-line)}.ring-stopped{fill:none;stroke:var(--ok-line);stroke-width:16}
+.ch-big{fill:var(--fg);font-size:20px;font-weight:600}.ch-label{fill:var(--fg);font-size:13px}.key-stopped{fill:var(--ok-line)}.key-escaped{fill:var(--bad-line)}
+.strip{display:flex;flex-wrap:wrap;gap:3px}.cell{width:10px;height:16px;border-radius:2px;background:var(--ok-line)}.cell.flaky{background:var(--flaky-line)}.cell.bad{background:var(--bad-line)}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px;background:var(--line)}.bar .same{background:var(--ok-line)}.bar .differ{background:var(--bad-line)}.bar .missing{background:var(--flaky-line)}
+.legend{margin:6px 0 0;font-size:12.5px;color:var(--muted)}.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}.key:first-child{margin-left:0}
+.key.ok,.key.same{background:var(--ok-line)}.key.flaky,.key.missing{background:var(--flaky-line)}.key.bad,.key.differ{background:var(--bad-line)}
+.key.median{background:var(--link)}.key.p90{background:var(--muted)}
+details.how{margin-top:10px}details.how ul{margin:4px 0 8px;padding:0 16px 0 34px;font-size:14px}details.how li{margin:4px 0}
 .dots{display:flex;flex-wrap:wrap;gap:6px}.dot{display:inline-block;min-width:44px;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid;text-decoration:none;font-size:13px}
 details{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--card)}summary{cursor:pointer;padding:8px 10px}
 details ol{margin:0 0 10px;padding:0 12px 0 40px}details p{margin:6px 12px}.step-failed,.step-undefined{color:var(--bad-fg)}.step-skipped,.step-pending{color:var(--muted)}`;
@@ -190,53 +205,146 @@ ${rows.join('\n')}
 <p class="muted">Not tied to one requirement, they apply to all: ${untraced.sort(byPlanOrder).map(esc).join(', ') || 'none'} (contracts, visual, accessibility, architecture).</p>`;
 }
 
-/** The four quality KPIs as cards (ADR 0018), each with what it measures; data in kpis.json. */
+/** The four quality KPIs (ADR 0018): a row of tiles, the charts behind them, and how each is measured. */
 function kpiCards(k) {
-  const card = (status, title, big, lines) =>
-    `<div class="kpi kpi-${status}"><h3>${title}</h3><div class="big">${esc(big)}</div>${lines
-      .filter(Boolean)
-      .map((l) => `<p class="muted">${l}</p>`)
-      .join('')}</div>`;
   const fb = k.feedback;
   const fl = k.flake;
   const dx = k.detection;
   const dr = k.drift;
   const days = `last ${k.window.days} days`;
-  const cards = [
-    card(
+  const STATUS = { ok: 'on target', warn: 'to watch', bad: 'off target', none: 'not measured' };
+  // Status in words as well as colour: "on target (≤ 10 min) · p90 6.7".
+  const tile = (status, label, value, unit, target, fact) =>
+    `<div class="kpi kpi-${status}"><div class="kpi-label">${label}</div><div class="kpi-value">${esc(value)}<span>${unit}</span></div><div class="kpi-note"><span class="kpi-dot"></span>${STATUS[status]}${target ? ` (${target})` : ''}${fact ? ` · ${fact}` : ''}</div></div>`;
+  const num = (rate) => (rate === null || rate === undefined ? '–' : percent(rate).replace('%', ''));
+  const tiles = [
+    tile(
       fb?.status ?? 'none',
-      'PR feedback loop',
-      fb?.medianMinutes != null ? `${fb.medianMinutes} min` : '–',
-      fb?.runs
-        ? [
-            `median from a push to the PR gate's verdict, both languages; p90 ${esc(fb.p90Minutes)} min`,
-            `${plural(fb.runs, 'PR run')} on ${plural(fb.prs, 'PR')}, ${days}`,
-          ]
-        : ['not measured on this run'],
+      'PR feedback',
+      fb?.medianMinutes ?? '–',
+      fb?.medianMinutes != null ? ' min' : '',
+      '≤ 10 min',
+      fb?.p90Minutes != null ? `p90 ${esc(fb.p90Minutes)}` : '',
     ),
-    card(fl.status, 'Flake rate', percent(fl.nightlyRate), [
-      `${fl.flakyNightlies} of ${plural(fl.nightlies, 'nightly', 'nightlies')} had a test that passed only on a retry, ${days}`,
-      fl.rate !== null
-        ? `test runs: ${percent(fl.rate)} flaky (${fl.flakyTests} of ${fl.tests}, the ${plural(fl.countedNightlies, 'nightly', 'nightlies')} with counts)`
-        : '',
-    ]),
-    card(dx.status, 'Defect detection', dx.controls ? `${dx.caught}/${dx.controls}` : '–', [
-      dx.controls
-        ? `failure controls ${esc(dx.controlIds.join(', '))} caught tonight, in both languages${dx.nightsRecorded ? `; caught on ${dx.nightsCaught} of ${plural(dx.nightsRecorded, 'recorded nightly', 'recorded nightlies')}` : ''}`
-        : 'no failure controls in this run',
-      dx.redPrRuns !== null
-        ? `${plural(dx.redPrRuns, 'red PR gate run')} on ${plural(dx.stoppedPrs, 'PR')} stopped before <code>master</code>; ${plural(dx.redNightlies, 'red nightly', 'red nightlies')} on <code>master</code>, ${days}`
-        : `${plural(dx.redNightlies, 'red nightly', 'red nightlies')} on <code>master</code>, ${days}`,
-    ]),
-    card(dr.status, 'Cross-language drift', percent(dr.rate), [
-      `${dr.both} of ${dr.ids} A, U and S IDs ran in TypeScript and Java tonight${dr.missing.length ? ` (missing: ${esc(dr.missing.join(', '))})` : ''}`,
-      dr.differ.length
-        ? `different results: ${esc(dr.differ.join(', '))}`
-        : 'same result in both languages for every ID',
-    ]),
+    tile(
+      fl.status,
+      'Flaky nightlies',
+      num(fl.nightlyRate),
+      fl.nightlyRate !== null ? '%' : '',
+      'target 0',
+      `${fl.flakyNightlies} of ${fl.nightlies}`,
+    ),
+    tile(
+      dx.status,
+      'Caught before master',
+      num(dx.contained),
+      dx.contained !== null ? '%' : '',
+      '',
+      dx.controls ? `controls ${dx.caught}/${dx.controls}` : '',
+    ),
+    tile(
+      dr.status,
+      'TS ↔ Java drift',
+      num(dr.rate),
+      dr.rate !== null ? '%' : '',
+      'target 0',
+      `${dr.both} of ${dr.ids} IDs`,
+    ),
   ];
-  return `<h2 id="kpis">Quality KPIs</h2><div class="kpis">${cards.join('\n')}</div>
-<p class="muted">Computed on every nightly from the pipeline's own data, never typed in (<a href="kpis.json">kpis.json</a>, ADR 0018): the PR gate's runs from the GitHub API, the nightly history and this run's results. Green on target, gold to watch, red off target.</p>`;
+
+  const strip = fl.runs
+    .map(
+      (r) =>
+        `<a class="cell ${{ passed: 'ok', failed: 'bad' }[r.verdict] ?? 'flaky'}" href="${REPO}/actions/runs/${esc(r.id)}" title="${esc(`#${r.run} · ${r.date} · ${r.verdict}`)}"></a>`,
+    )
+    .join('');
+  const charts = `<div class="charts">
+<figure class="chart"><figcaption>PR feedback per day (minutes), ${days}</figcaption>${trendSvg(fb?.daily, 10)}</figure>
+<figure class="chart"><figcaption>Where red runs were stopped, ${days}</figcaption>${containmentSvg(dx.redPrRuns, dx.redNightlies)}</figure>
+</div><div class="charts even">
+<figure class="chart"><figcaption>Nightlies on <code>master</code>, ${days}, oldest first</figcaption><div class="strip">${strip}</div>
+<p class="legend"><span class="key ok"></span>passed <span class="key flaky"></span>flaky or rerun <span class="key bad"></span>failed</p></figure>
+<figure class="chart"><figcaption>A, U and S IDs by language, tonight</figcaption>${parityBar(dr)}</figure>
+</div>`;
+
+  const details = `<details class="how"><summary>How each is measured</summary><ul>
+<li><strong>PR feedback</strong>: minutes from a push to a PR until the PR gate's verdict (both languages), first attempts that passed or failed; ${fb?.runs ? `${plural(fb.runs, 'run')} on ${plural(fb.prs, 'PR')}, ${days}` : 'not measured on this run'}.</li>
+<li><strong>Flaky nightlies</strong>: nightlies on <code>master</code> with a test that passed only on a retry, ${days}${fl.rate !== null ? `; per test run ${percent(fl.rate)} (${fl.flakyTests} of ${fl.tests}, over the ${plural(fl.countedNightlies, 'nightly', 'nightlies')} that recorded counts)` : ''}.</li>
+<li><strong>Caught before master</strong>: of the red runs in the ${days}, the share the PR gate stopped (${dx.redPrRuns ?? '–'} red PR gate runs on ${dx.stoppedPrs ?? '–'} PRs) rather than a nightly on <code>master</code> (${dx.redNightlies}). The failure controls ${esc(dx.controlIds.join(', ')) || '–'} show tonight that a failure is caught and reported: ${dx.caught} of ${dx.controls}, in both languages.</li>
+<li><strong>TS ↔ Java drift</strong>: A, U and S IDs not run in both languages tonight, or with a different result in each${dr.missing.length ? ` (missing: ${esc(dr.missing.join(', '))})` : ''}${dr.differ.length ? ` (different: ${esc(dr.differ.join(', '))})` : ''}.</li>
+</ul><p>Computed by every nightly from the pipeline's own data, never typed in: the PR gate's runs from the GitHub API, the nightly history and this run's results (<a href="kpis.json">kpis.json</a>, ADR 0018).</p></details>`;
+
+  return `<h2 id="kpis">Quality KPIs</h2><div class="kpis">${tiles.join('\n')}</div>\n${charts}\n${details}`;
+}
+
+const shortDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** The daily median and p90 against the target, as inline SVG: no script, follows the colour scheme. */
+function trendSvg(daily, target) {
+  if (!daily?.length) return '<p class="muted">No PR gate runs in this window.</p>';
+  const [W, H, L, R, T, B] = [440, 170, 30, 10, 12, 22];
+  // The scale fits the medians and the target; a p90 above it is drawn at the top edge with its value.
+  const top = Math.ceil(Math.max(target * 1.5, ...daily.map((d) => d.medianMinutes * 1.2)) / 5) * 5;
+  const capped = (v) => Math.min(v, top);
+  const t0 = Date.parse(daily[0].date);
+  const span = Math.max(Date.parse(daily.at(-1).date) - t0, 86_400_000);
+  const x = (d) => (L + ((Date.parse(d) - t0) / span) * (W - L - R)).toFixed(1);
+  const y = (v) => (H - B - (v / top) * (H - B - T)).toFixed(1);
+  const line = (key) => daily.map((d) => `${x(d.date)},${y(capped(d[key]))}`).join(' ');
+  // A p90 above the scale keeps its real value as a label at the top edge.
+  const over = daily
+    .filter((d) => d.p90Minutes > top)
+    .map(
+      (d) =>
+        `<text class="ch-text" x="${x(d.date)}" y="${T + 8}" text-anchor="start" dx="5">p90 ${esc(d.p90Minutes)}</text>`,
+    )
+    .join('');
+  const grid = [];
+  for (let v = 0; v <= top; v += 5) {
+    grid.push(
+      `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ch-text" x="${L - 6}" y="${Number(y(v)) + 4}" text-anchor="end">${v}</text>`,
+    );
+  }
+  const last = daily.at(-1);
+  const points = daily
+    .map(
+      (d) =>
+        `<circle class="ch-point" cx="${x(d.date)}" cy="${y(d.medianMinutes)}" r="3.5"><title>${esc(`${d.date}: median ${d.medianMinutes} min, p90 ${d.p90Minutes} min, ${plural(d.runs, 'run')}${d.failed ? `, ${d.failed} red` : ''}`)}</title></circle>`,
+    )
+    .join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="PR feedback per day: median from ${esc(daily[0].medianMinutes)} to ${esc(last.medianMinutes)} minutes, target ${target}">
+${grid.join('')}
+<line class="ch-target" x1="${L}" x2="${W - R}" y1="${y(target)}" y2="${y(target)}"/><text class="ch-text" x="${W - R}" y="${Number(y(target)) - 5}" text-anchor="end">target ${target} min</text>
+<polyline class="ch-p90" points="${line('p90Minutes')}"/><polyline class="ch-median" points="${line('medianMinutes')}"/>${points}${over}
+<text class="ch-text" x="${L}" y="${H - 5}">${esc(shortDate(daily[0].date))}</text><text class="ch-text" x="${W - R}" y="${H - 5}" text-anchor="end">${esc(shortDate(last.date))}</text>
+</svg><p class="legend"><span class="key median"></span>median <span class="key p90"></span>p90 (dotted) · hover a point for the day</p>`;
+}
+
+/** Red PR gate runs (stopped before master) against red nightlies on master, as a ring. */
+function containmentSvg(stopped, escaped) {
+  if (stopped === null || stopped === undefined) return '<p class="muted">Not measured on this run.</p>';
+  const total = stopped + escaped;
+  const r = 46;
+  const c = 2 * Math.PI * r;
+  const arc = total ? (stopped / total) * c : 0;
+  const ring = arc
+    ? `<circle class="ring-stopped" cx="60" cy="60" r="${r}" stroke-dasharray="${arc.toFixed(1)} ${(c - arc).toFixed(1)}"/>`
+    : '';
+  return `<svg viewBox="0 0 240 120" role="img" aria-label="${stopped} red runs stopped at the PR gate, ${escaped} red nightlies on master">
+<g transform="rotate(-90 60 60)"><circle class="ring-bg${total ? ' ring-escaped' : ''}" cx="60" cy="60" r="${r}"/>${ring}</g>
+<text class="ch-big" x="60" y="67" text-anchor="middle">${total ? `${Math.round((stopped / total) * 100)}%` : '–'}</text>
+<rect class="key-stopped" x="130" y="40" width="10" height="10" rx="2"/><text class="ch-label" x="146" y="49">PR gate ${stopped}</text>
+<rect class="key-escaped" x="130" y="66" width="10" height="10" rx="2"/><text class="ch-label" x="146" y="75">master ${escaped}</text>
+</svg><p class="legend">${total ? `${plural(stopped, 'red run')} never reached <code>master</code>` : 'No red run in this window.'}</p>`;
+}
+
+/** A, U and S IDs run in both languages with the same result, with a different one, or in one language only. */
+function parityBar(d) {
+  const same = d.both - d.differ.length;
+  const seg = (n, cls) => (n ? `<span class="${cls}" style="flex:${n}"></span>` : '');
+  return `<div class="bar">${seg(same, 'same')}${seg(d.differ.length, 'differ')}${seg(d.missing.length, 'missing')}</div>
+<p class="legend"><span class="key same"></span>both, same result ${same} <span class="key differ"></span>different result ${d.differ.length} <span class="key missing"></span>one language only ${d.missing.length}</p>`;
 }
 
 function landing(s) {

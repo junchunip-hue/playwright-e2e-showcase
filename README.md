@@ -3,8 +3,9 @@
 [![PR Smoke Tests](https://github.com/junchunip-hue/playwright-e2e-showcase/actions/workflows/pr-smoke.yml/badge.svg)](https://github.com/junchunip-hue/playwright-e2e-showcase/actions/workflows/pr-smoke.yml)
 [![Nightly tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fbadge.json&label=nightly%20tests&logo=githubactions&logoColor=white)](https://junchunip-hue.github.io/playwright-e2e-showcase/)
 [![Clean nightlies](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fstreak.json&logo=githubactions&logoColor=white)](https://junchunip-hue.github.io/playwright-e2e-showcase/#history)
+
 [![PR feedback](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fkpi-feedback.json)](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis)
-[![Flake rate](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fkpi-flake.json)](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis)
+[![Flaky nightlies](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fkpi-flake.json)](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis)
 [![TS-Java drift](https://img.shields.io/endpoint?url=https%3A%2F%2Fjunchunip-hue.github.io%2Fplaywright-e2e-showcase%2Fkpi-drift.json)](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis)
 
 A test automation framework built the way I would set it up in a real team. Every scenario is written **once, as a
@@ -14,22 +15,20 @@ Gherkin feature**, and run by two suites: **Playwright + TypeScript** (playwrigh
 **At a glance:** 34 feature scenarios (41 test cases with Scenario Outline examples, plus the failure controls C1 and C2)
 run in both languages · 74 TypeScript test cases including quality, architecture and API performance checks: 112 runs
 a night (110 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
-tests) · one verdict per
-run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
+tests) · one verdict per run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
 
 The "nightly tests" badge above is the latest nightly's count of runs in both languages (112 TypeScript, including the
 sign-in setups, + 41 Java = 153), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
 which fail on purpose and are never counted: the TypeScript and the Java report each list them as their failed tests,
-and the results page shows them right below the two lanes. The "nightly tests" and "clean nightlies" badges open the nightly's results page: the verdict, the quality KPIs, the count split by
-language with the TypeScript report and the Java report (both Playwright HTML reports, in the same format), the
-failure controls, TypeScript vs Java per test ID, and the history.
+and the results page shows them right below the two lanes. The "nightly tests" and "clean nightlies" badges open the
+nightly's results page: the verdict, the quality KPIs, the count split by language with the TypeScript report and the
+Java report (both Playwright HTML reports, in the same format), the failure controls, TypeScript vs Java per test ID,
+and the history.
 
-**Quality KPIs** ([results page](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis), [ADR 0018](docs/decisions/0018-quality-kpis-from-pipeline-data.md)),
-recomputed by every nightly from the pipeline's own data, never typed in: the **PR feedback loop** (median minutes from
-a push to the PR gate's verdict), the **flake rate** (nightlies with a test that passed only on a retry, 30 days),
-**defect detection** (the failure controls caught in both languages; red PR gate runs that stopped a change before
-`master` against red nightlies on it) and **cross-language drift** (A, U and S IDs not run, or not passing alike, in
-TypeScript and Java). The last three badges above show three of them.
+**Quality KPIs** (the second row of badges; [results page](https://junchunip-hue.github.io/playwright-e2e-showcase/#kpis),
+[ADR 0018](docs/decisions/0018-quality-kpis-from-pipeline-data.md)): PR feedback time, flaky nightlies, red runs caught
+before `master` and TypeScript ↔ Java drift, with their 30-day charts, recomputed by every nightly from the pipeline's
+own data.
 
 <p align="center">
   <img src="docs/images/checkout-journey.webp" width="720"
