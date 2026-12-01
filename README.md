@@ -20,7 +20,7 @@ run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
 The "nightly tests" badge above is the latest nightly's count of runs in both languages (112 TypeScript, including the
 sign-in setups, + 41 Java = 153), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
 which fail on purpose and are never counted: the TypeScript and the Java report each list them as their failed tests,
-and the results page shows them right below the two lanes. Both badges open the nightly's results page: the verdict, the count split by
+and the results page shows them right below the two lanes. The "nightly tests" and "clean nightlies" badges open the nightly's results page: the verdict, the quality KPIs, the count split by
 language with the TypeScript report and the Java report (both Playwright HTML reports, in the same format), the
 failure controls, TypeScript vs Java per test ID, and the history.
 
