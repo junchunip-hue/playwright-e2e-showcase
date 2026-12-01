@@ -43,11 +43,11 @@ jobs:
       - name: Wait for Toolshop and start its background jobs
         uses: ./.github/actions/toolshop-ready
 
-      # Suite "nightly" (src/tags.ts): everything except the Test Agents' seed and the failure controls (step below).
-      # blob output is merged into one HTML report by merge-reports.
+      # Suite "shards" (src/tags.ts): the nightly suite without the failure controls (step below) and the performance
+      # gate N4 (its own job, below). blob output is merged into one HTML report by merge-reports.
       - name: Run regression shard
         env:
-          SUITE: nightly
+          SUITE: shards
         # bddgen first: the Gherkin features become Playwright tests (playwright.config.ts).
         run: npx bddgen && npx playwright test --shard=${{ matrix.shard }}/${{ env.SHARD_TOTAL }} --reporter=./src/reporters/no-error-context.ts,blob,github
 
@@ -90,10 +90,79 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # N4, the API latency gate, alone on its own Toolshop: no other test shares the server while it measures, and
+  # Toolshop's background jobs stay off (ADR 0015). Its result joins the merged report like a shard's. Then k6 runs the
+  # same load and budget (performance/budget.json) for the standard load-tool view; the gate decides the verdict.
+  performance:
+    name: performance (API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start Toolshop
+        uses: ./.github/actions/toolshop-start
+
+      - name: Set up Node and dependencies
+        uses: ./.github/actions/setup-node-suite
+
+      - name: Wait for Toolshop (background jobs off)
+        uses: ./.github/actions/toolshop-ready
+        with:
+          background-jobs: 'false'
+
+      - name: Run the performance gate (N4)
+        env:
+          SUITE: performance
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report-performance
+        run: npx bddgen && npx playwright test --project=performance --reporter=./src/reporters/no-error-context.ts,blob,github
+
+      - name: Upload the performance blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-performance
+          path: blob-report-performance/
+          retention-days: 1
+
+      - name: Set up k6
+        if: ${{ !cancelled() }}
+        uses: grafana/setup-k6-action@v1
+
+      # The same load with k6, after the gate and on the same Toolshop. Its thresholds come from the same budget; a
+      # breach shows as a warning here and in k6's summary (an artifact), while the gate above decides the verdict.
+      - name: Run the same load with k6
+        if: ${{ !cancelled() }}
+        working-directory: performance
+        run: |
+          if k6 run --quiet -e API_URL="$API_URL" --summary-export k6-summary.json catalogue.k6.js > k6-output.txt 2>&1; then
+            echo "k6: within budget"
+          else
+            echo "::warning title=k6::k6 reports the budget missed (the N4 gate decides the verdict): see the k6 artifact"
+          fi
+          cat k6-output.txt
+          {
+            echo '### k6 (same load and budget as N4)'
+            echo '```'
+            tail -n 30 k6-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the k6 summary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-summary
+          path: |
+            performance/k6-summary.json
+            performance/k6-output.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
   merge-reports:
     name: merge reports
     if: ${{ !cancelled() }}
-    needs: [regression]
+    needs: [regression, performance]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -244,7 +313,7 @@ jobs:
   summary:
     name: pipeline summary
     if: ${{ !cancelled() }}
-    needs: [regression, merge-reports, regression-java]
+    needs: [regression, performance, merge-reports, regression-java]
     runs-on: ubuntu-latest
     timeout-minutes: 10 # includes npm ci for the planned-test list
     permissions:
@@ -324,7 +393,11 @@ jobs:
           SUMMARY_JSON: summary.json # the same result as data, for the Pages landing page
           # A failed shard fails the TypeScript lane even though merge-reports succeeds without it: the missing
           # shard's tests are simply absent from the merged report (nightly 2026-11-19, apt mirrors unreachable).
-          TS_JOB: ${{ needs.regression.result != 'success' && needs.regression.result || needs.merge-reports.result }}
+          # The performance job (N4) is part of the TypeScript lane, as a shard is.
+          TS_JOB: >-
+            ${{ needs.regression.result != 'success' && needs.regression.result
+            || needs.performance.result != 'success' && needs.performance.result
+            || needs.merge-reports.result }}
           JAVA_JOB: ${{ needs.regression-java.result }}
           CONTROL_JAVA_DIR: results/java-control # the failure controls C1, C2: shown apart, never counted
         run: node scripts/pipeline-summary.mjs results/ts/ts-results.json results/java results/jobs results/ts-planned.json

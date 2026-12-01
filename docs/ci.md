@@ -24,7 +24,7 @@ itself and would race S3.
 |---|---|---|---|
 | `pr-smoke.yml` | Every PR and push to `master` | **Static:** lint, format (Prettier), typecheck, `check:tags`, `check:steps`, `test:architecture` ([coding rules](coding-rules.md))<br/>**Then:** suite `pr` (smoke + a11y + visual) on API + Chromium, and in parallel the Java lane: Spotless format check, a dry run that binds every feature's steps (seconds, no browser), then the Java smoke suite | Chromium |
 | `pr-impact.yml` | Every PR push | Two PR comments, kept up to date: the **scenarios the change can affect** (with the steps and why, per language) and a **structure check** (architecture rules, types, Java compile and dry run, tags, steps, and every new dependency: does it follow the layers, does it close a cycle). Static, informative; see [PR impact comments](#pr-impact-comments) | none |
-| `nightly-regression.yml` | 02:00 UTC, manual, PRs that change it | Suite `nightly` (everything except the agents' seed and the failure controls) in 3 shards, plus the full Java suite; then the failure controls C1 (API) and C2 (UI) in both languages, separately (fail on purpose, not counted) | Chromium, Firefox, WebKit |
+| `nightly-regression.yml` | 02:00 UTC, manual, PRs that change it | Suite `nightly` (everything except the agents' seed and the failure controls): its suite `shards` (without N4) in 3 shards, N4 alone in its own job with k6 on the same budget ([ADR 0015](decisions/0015-api-performance-gate.md)), plus the full Java suite; then the failure controls C1 (API) and C2 (UI) in both languages, separately (fail on purpose, not counted) | Chromium, Firefox, WebKit |
 | `update-visual-baselines.yml` | PR label `update-snapshots` | Regenerates Linux baselines, verifies them with a second run, commits them to the PR, and comments how to get PR checks on that commit (GitHub runs no workflow for a push made by Actions) | Chromium |
 
 **Dependency updates:** Dependabot (`.github/dependabot.yml`) opens one grouped PR per week for npm, Maven and GitHub
@@ -41,6 +41,7 @@ flowchart LR
   subgraph NW["nightly-regression.yml"]
     direction LR
     R["regression × 3 shards<br/>Chromium · Firefox · WebKit<br/>(+ failure controls C1, C2 in shard 1)"] --> M["merge-reports<br/>HTML + JSON"] --> S["summary<br/>verdict · commit status · badge"]
+    P["performance (API)<br/>N4 alone on its Toolshop<br/>+ k6, same budget"] --> M
     RJ["regression-java<br/>full suite (+ failure controls C1, C2)"] --> S
     S --> D["deploy-report<br/>landing page · TS report · Java report ·<br/>badges, master only"]
   end
@@ -94,7 +95,8 @@ test run red or stall it:
 | `junit-reports` / `junit-reports-nightly` | PR / nightly | Surefire XML and scenario log, input for the summary |
 | `junit-reports-control` | nightly | The same for the failure controls C1 and C2 |
 | `junit-reports-traces` / `junit-reports-nightly-traces` | Java failure only | Playwright traces of the failed Java tests |
-| `blob-report-<shard>`, `blob-report-control` | nightly | Results of each shard and of the failure controls, merged by `merge-reports` |
+| `blob-report-<shard>`, `blob-report-control`, `blob-report-performance` | nightly | Results of each shard and of the failure controls, merged by `merge-reports` |
+| `k6-summary` | nightly | k6's summary of the same load and budget as N4 (`k6-summary.json`, console output) |
 | `visual-baselines-report` | `update-snapshots` label | HTML report of the baseline run |
 
 **Nightly mechanics:** each shard boots its own Toolshop (no shared data between shards) and writes a blob report.
@@ -214,7 +216,7 @@ Cucumber-JVM, inside the normal `mvnw test` (Cucumber tags are JUnit tags, so `-
   where a login is needed.
 - **Tiers:** every test has exactly one of `@smoke` (PR gate), `@regression` (nightly), `@setup`, `@seed`, `@control`
   (the failure controls: a separate nightly step only).
-  **Kinds** are optional: `@negative`, `@e2e`, `@a11y`, `@visual`, `@architecture`, `@admin`,
+  **Kinds** are optional: `@negative`, `@e2e`, `@a11y`, `@visual`, `@architecture`, `@performance`, `@admin`,
   `@own-toolshop` and `@logged-out` (starts without the shared signed-in session). An `@admin` test signs in as the
   seeded admin or can change catalogue or orders; an `@own-toolshop` test needs our own Toolshop, e.g. its background
   jobs (S5). Both are skipped against the public demo (`ownToolshopOnly`: a fixture in `src/fixtures/index.ts`, a hook

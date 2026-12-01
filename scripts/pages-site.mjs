@@ -184,7 +184,7 @@ ${s.rerunNote ? `${esc(s.rerunNote)}<br>` : ''}${controlNote ? `${controlNote.sl
 
   sections.push(`<div class="lanes">
 <div class="lane"><h3>TypeScript</h3><div class="big">${total(ts.runs)}</div>
-<div class="muted">${tsTests} test runs on Chromium, Firefox and WebKit${tsSetup ? ` + ${plural(tsSetup, 'sign-in setup')} (one per shard with browser tests)` : ''}</div><div>${esc(runCounts(ts.runs))}</div>
+<div class="muted">${tsTests} test runs: API, performance and architecture checks, and browser tests on Chromium, Firefox and WebKit${tsSetup ? ` + ${plural(tsSetup, 'sign-in setup')} (one per shard with browser tests)` : ''}</div><div>${esc(runCounts(ts.runs))}</div>
 ${tsControl ? `<div class="muted">The report also lists the failure controls as ${tsControl} failed (${total(ts.runs) + tsControl} tests in all): on purpose, not counted.</div>` : ''}
 <a class="button" href="typescript/">Open the TypeScript report →</a></div>
 <div class="lane"><h3>Java</h3><div class="big">${total(jv.runs)}</div>
@@ -229,7 +229,7 @@ ${[...s.rows]
   )
   .join('\n')}
 </table></div>
-<p class="muted">Every A, U and S ID runs in both languages; N IDs (visual, accessibility, architecture) are TypeScript-only.
+<p class="muted">Every A, U and S ID runs in both languages; N IDs (visual, accessibility, architecture, API performance) are TypeScript-only.
 TypeScript runs U and S IDs once per browser (Chromium, Firefox, WebKit), A and N IDs once. U6 is also S1, the first journey.${control.length ? ` The failure controls (${esc(controlIds)}) are not in this table: they are shown above, not counted.` : ''}</p>`);
 
   if (history.length) {

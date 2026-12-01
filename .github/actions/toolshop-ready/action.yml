@@ -3,6 +3,13 @@ description: >
   Installs API dependencies, seeds the database and waits until the API and UI both serve data.
   Uses BASE_URL and API_URL exported by toolshop-start.
 
+inputs:
+  background-jobs:
+    description: >
+      Start Toolshop's background jobs (invoice PDFs, queue workers). The performance job turns them off: they keep the
+      CPU busy and would add noise to the latency it measures.
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -33,6 +40,7 @@ runs:
     # starts only when the queue is empty, so no invoice is queued twice. At most 360 rounds; the job ends first.
     # `order:update` is left out on purpose: it moves order statuses by itself and would race S3.
     - name: Run background jobs (invoice PDFs, queue)
+      if: ${{ inputs.background-jobs == 'true' }}
       shell: bash
       working-directory: toolshop
       run: >-

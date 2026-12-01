@@ -25,6 +25,7 @@ export const Tag = {
   admin: '@admin', // signs in as admin or can change catalogue/orders: only against our own Toolshop
   loggedOut: '@logged-out', // Gherkin: the scenario starts without the shared signed-in session
   ownToolshop: '@own-toolshop', // needs our own Toolshop (e.g. its background jobs): skipped on the public demo
+  performance: '@performance', // measures latency under load (N4): its own nightly job, alone on its Toolshop
 } as const;
 
 export type TagValue = (typeof Tag)[keyof typeof Tag];
@@ -62,6 +63,13 @@ export const SUITES = {
   architecture: { include: [Tag.architecture] },
   /** Nightly: everything except the agents' seed and the failure control (which runs in its own step). */
   nightly: { exclude: [Tag.seed, Tag.control] },
+  /**
+   * What the nightly's shards run: the nightly suite without the performance gate, which runs in its own job so that
+   * no other test shares its Toolshop while it measures (ADR 0015). The planned-test list still uses `nightly`.
+   */
+  shards: { exclude: [Tag.seed, Tag.control, Tag.performance] },
+  /** The performance gate alone (N4): the nightly's performance job. */
+  performance: { include: [Tag.performance] },
   /** The failure control alone (C IDs): the nightly runs it separately and leaves it out of the verdict. */
   control: { include: [Tag.control] },
   /** Every test, the control included: for listing (`npm run check:tags`), never for a run that gates anything. */

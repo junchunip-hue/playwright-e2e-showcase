@@ -59,7 +59,7 @@ The Java lane runs the same stages 2–5 in parallel with Cucumber-JVM over the 
 - **IDs are stable:** never renumbered, reused or filled in, so links, reports and commit messages keep pointing at
   the same test. A number without a test is an item that was planned but not built: backlog (U9–U11) or optional
   (S7), each with its row and status below. A6, A7 and S5 were such items until 2026-11-19.
-- **The next new item** gets the next number after the highest one: A12, U12, S8, N4, C3.
+- **The next new item** gets the next number after the highest one: A12, U12, S8, N5, C3.
 - **A0** is the contract guard that applies to every API response, so it comes before the numbered API checks.
 - **Aliases:** U6 is also S1 (the first journey). U7 and U8 were planned as UI tests and became journeys S2 and S4;
   they keep their row so old references still resolve.
@@ -75,7 +75,7 @@ ID is not reused)
 | API | A0–A9 (A10, A11 ✖ removed) | – | – |
 | UI | U1–U6 (U7 ↪ S2, U8 ↪ S4) | – | U9–U11 |
 | Journeys | S1 (= U6), S2–S6 | S7 | – |
-| Non-functional | N1–N3 | – | – |
+| Non-functional | N1–N4 | – | – |
 | Control | C1 (API), C2 (UI) | – | – |
 
 ### API (`features/api`, project `api`, no browser)
@@ -169,12 +169,13 @@ blank without a message. The search's error handler replaces the results with an
 shown as "There are no products found". A customer cannot tell an outage from an empty result. S6 pins both and
 checks recovery; a future error message would fail S6 on purpose, which is the moment to assert the message instead.
 
-### Non-functional (`tests/quality`, `tests/architecture`; Chromium only)
+### Non-functional (`tests/quality`, `tests/architecture`, `tests/performance`; TypeScript only)
 | ID | Test | Where | Status |
 |---|---|---|---|
 | N1 | Visual regression: header, login form, contact form, catalogue filters, full login page (masked) | PR + nightly | ✅ |
 | N2 | Accessibility: axe-core WCAG 2.1 A/AA on 6 pages, known-issue baseline ([ADR 0003](decisions/0003-accessibility-known-issues.md)) | PR + nightly | ✅ |
 | N3 | Architecture: no self-triggering workflows, no cycles (actions, workflow_run, npm scripts, projects, TypeScript imports, Java class references), every job and browser install bounded; TS/Java parity with this plan, equal CI retries, same Playwright minor; Gherkin layers (modules only locators, steps no locators, page/module file naming, bddgen before every Playwright run) | PR static stage | ✅ |
+| N4 | API performance: after a warm-up, 20 concurrent users browse the catalogue API (list, detail, search); p95 latency and error rate stay within `performance/budget.json`, measured alone on our own Toolshop; k6 runs the same load ([ADR 0015](decisions/0015-api-performance-gate.md)) | nightly (own job) | ✅ |
 
 ### Control (`features/control`, tag `@control`; nightly, outside the verdict)
 A control is not a product test. It fails on purpose, at the same step, every night, so the reports always show what a
@@ -214,10 +215,11 @@ passes, the way failures are reported needs a look.
 | N1 | 5 | regression, visual | ✅ (`@visual`) | ✅ | Chromium | TypeScript only |
 | N2 | 6 | regression, a11y | ✅ (`@a11y`) | ✅ | Chromium | TypeScript only |
 | N3 | 21 | smoke, architecture | static stage | ✅ | none | TypeScript only |
+| N4 | 1 | regression, performance, own-toolshop | – | ✅ (own job) | none (API) | TypeScript only, `tests/performance/api-latency.spec.ts` |
 | C1 | 1 | control | – | ✅ | API (project `api`), nightly control step only | `features/control/api-failure.feature`: fails on purpose, not counted |
 | C2 | 1 | control | – | ✅ | Chromium, nightly control step only | `features/control/ui-failure.feature`: fails on purpose with a screenshot, not counted |
 
-"Tests" counts TypeScript test cases per ID (73 in total, plus the failure controls C1 and C2; data-driven cases count once
+"Tests" counts TypeScript test cases per ID (74 in total, plus the failure controls C1 and C2; data-driven cases count once
 each). Gherkin features run
 in both languages with the same tier. `@admin` tests run only against our own Toolshop, never the public demo.
 
@@ -238,6 +240,7 @@ Every test has exactly one tier tag, enforced by `npm run check:tags`.
 | Checkout E2E | ✅* | ✅ | ✅ (all browsers) |
 | Accessibility | ✅ (`npm run test:a11y`) | ✅ | ✅ |
 | Visual regression | own OS baselines, git-ignored | ✅ (Linux baselines) | ✅ |
+| API performance (N4) | own Toolshop only (skipped on the public demo) | – | own job, alone on its Toolshop; k6 on the same budget |
 | Java suite | ✅ (`./mvnw test`) | `smoke` | all |
 | Failure controls C1 (API), C2 (UI) | on demand (`npm run demo -- C1`, `-- C2`) | – | separate step, both languages, not counted |
 | Report | local HTML | artifact (14 days) | GitHub Pages |
