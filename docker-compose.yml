@@ -1,0 +1,49 @@
+# The whole PR gate on any Docker host, without GitHub Actions: the pinned Toolshop (system under test) and both
+# suites, TypeScript and Java, against it. Start it with `npm run stack` (scripts/stack.mjs), which checks out the
+# pinned Toolshop into ./toolshop first, as CI does, waits until it serves data, runs both suites at once and stops
+# everything again. ADR 0017.
+#
+# The runners use the host network: Toolshop's UI calls its API at http://localhost:8091 from the browser, so a
+# browser in a container finds the API only where the host publishes it (as on a CI runner). Linux Docker hosts
+# support this; Docker Desktop needs host networking turned on.
+name: e2e-showcase
+
+include:
+  # Toolshop's own Compose file at the pinned commit (laravel-api, angular-ui, web, mariadb).
+  - path: toolshop/docker-compose.yml
+
+services:
+  # The PR gate's TypeScript suite on the API and Chromium: smoke and accessibility. Not the visual tests (N1): their
+  # baselines are rendered with the CI runner's fonts (ADR 0004), which this image does not have, so a comparison here
+  # would only measure the fonts. The PR gate on GitHub still runs them.
+  ts-tests:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble # @playwright/test in package.json
+    profiles: [tests]
+    network_mode: host
+    working_dir: /work
+    volumes:
+      - .:/work
+      - ts-node-modules:/work/node_modules # the container's own, not the host's
+    environment:
+      BASE_URL: http://localhost:4200
+      API_URL: http://localhost:8091
+      PLAYWRIGHT_HTML_OPEN: never
+    command: bash -c "npm ci --ignore-scripts && npm run test:pr -- --grep-invert @visual"
+
+  # The PR gate's Java suite: the smoke scenarios with Cucumber-JVM.
+  java-tests:
+    image: mcr.microsoft.com/playwright/java:v1.65.1-noble # playwright.version in java/pom.xml
+    profiles: [tests]
+    network_mode: host
+    working_dir: /work/java
+    volumes:
+      - .:/work
+      - maven-repository:/root/.m2
+    environment:
+      BASE_URL: http://localhost:4200
+      API_URL: http://localhost:8091
+    command: sh ./mvnw -B test -Dgroups=smoke -Dspotless.apply.skip=true
+
+volumes:
+  ts-node-modules:
+  maven-repository:

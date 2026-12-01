@@ -1,0 +1,42 @@
+name: Compose stack
+
+# Proves that docker-compose.yml and scripts/stack.mjs run the PR gate on a plain Docker host, without the GitHub
+# Actions building blocks the other workflows use (ADR 0017). Runs on PRs that change the stack, and on demand.
+on:
+  pull_request:
+    paths:
+      - docker-compose.yml
+      - scripts/stack.mjs
+      - .github/workflows/compose-stack.yml
+  workflow_dispatch:
+
+concurrency:
+  group: compose-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: npm run stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only Node to start the script: the suites install their own toolchains inside their runner containers.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Toolshop and both suites with one command
+        run: npm run stack
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: compose-stack-reports
+          path: |
+            playwright-report/
+            java/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
