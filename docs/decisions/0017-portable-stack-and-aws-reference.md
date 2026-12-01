@@ -16,7 +16,7 @@ installing Node, a JDK and browsers.
   calls its API at `localhost:8091` from the browser.
 - `npm run stack` (`scripts/stack.mjs`) checks out Toolshop at the commit pinned in `toolshop-start` (still the one
   place it is pinned), prepares, seeds and waits for it as the CI actions do, runs both suites at once (the PR gate:
-  TypeScript suite `pr`, Java smoke) and removes everything; it exits non-zero if either suite failed. Waits are
+  TypeScript suite `pr` without the visual tests, Java smoke) and removes everything; it exits non-zero if either suite failed. Waits are
   bounded, as in CI.
 - `.github/workflows/compose-stack.yml` runs exactly that command on a plain runner for every PR that changes the
   stack and on demand, so the file is proved, not only written.
@@ -27,4 +27,7 @@ installing Node, a JDK and browsers.
 - The gate runs wherever Docker runs, with one command and the same pinned Toolshop; the runner images are what a
   Jenkins agent, a GitLab job or an ECS task would use.
 - Docker Desktop needs host networking turned on for the runners; Linux hosts need nothing.
+- The visual tests (N1) stay on GitHub's PR gate: their baselines are rendered with the CI runner's fonts (ADR 0004),
+  and Playwright's image renders text a little differently (2 % of the pixels in the first run, the limit is 1 %).
+  Baselines per image would double them for no new coverage.
 - The AWS architecture is unproven until a team builds it; the document says so.

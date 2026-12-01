@@ -270,9 +270,10 @@ Locally the tests run against the public demo, which other people use too:
 
 Or everything at once on any Docker host, against the pinned Toolshop instead of the public demo:
 ```bash
-npm run stack               # Toolshop + the PR gate of both suites in containers, then cleans up (docker-compose.yml)
+npm run stack               # Toolshop + both suites' PR gate in containers (visual tests stay in CI), then cleans up
 ```
-It runs the same pinned Toolshop as CI and both suites in Playwright's images (ADR 0017); the `Compose stack` workflow
+It runs the same pinned Toolshop as CI and both suites in Playwright's images (ADR 0017), all of the PR gate but the
+visual tests, whose baselines belong to the CI runner's fonts; the `Compose stack` workflow
 proves it on every change. How the nightly would run on AWS (ECS Fargate, S3, CloudFront):
 [reference architecture](docs/aws-reference-architecture.md).
 

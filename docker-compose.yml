@@ -13,7 +13,9 @@ include:
   - path: toolshop/docker-compose.yml
 
 services:
-  # The PR gate's TypeScript suite: smoke, accessibility and visual on the API and Chromium.
+  # The PR gate's TypeScript suite on the API and Chromium: smoke and accessibility. Not the visual tests (N1): their
+  # baselines are rendered with the CI runner's fonts (ADR 0004), which this image does not have, so a comparison here
+  # would only measure the fonts. The PR gate on GitHub still runs them.
   ts-tests:
     image: mcr.microsoft.com/playwright:v1.65.1-noble # @playwright/test in package.json
     profiles: [tests]
@@ -26,7 +28,7 @@ services:
       BASE_URL: http://localhost:4200
       API_URL: http://localhost:8091
       PLAYWRIGHT_HTML_OPEN: never
-    command: bash -c "npm ci --ignore-scripts && npm run test:pr"
+    command: bash -c "npm ci --ignore-scripts && npm run test:pr -- --grep-invert @visual"
 
   # The PR gate's Java suite: the smoke scenarios with Cucumber-JVM.
   java-tests:

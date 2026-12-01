@@ -90,7 +90,7 @@ try {
     10,
   );
 
-  log('Running both suites at once (TypeScript: suite pr; Java: smoke)');
+  log('Running both suites at once (TypeScript: suite pr without the visual tests; Java: smoke)');
   const codes = await Promise.all(
     ['ts-tests', 'java-tests'].map((s) => spawned('docker', ['compose', '--profile', 'tests', 'run', '--rm', s])),
   );
