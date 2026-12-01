@@ -69,6 +69,10 @@ The nightly's GitHub Pages site, built by the `summary` job because only it has 
   [test-strategy.md](test-strategy.md#2-risk-based-prioritisation), R1, R2, …) with its tests' latest result in both
   languages, and `/xray/xray-typescript.json`, `/xray/xray-java.json`: the same run in Xray's JSON import format, one
   Test Execution per language (`scripts/export-xray.mjs`, [ADR 0016](decisions/0016-xray-export-and-traceability.md)).
+- **Quality KPIs** right below the verdict ([ADR 0018](decisions/0018-quality-kpis-from-pipeline-data.md)): PR
+  feedback loop, flake rate, defect detection and cross-language drift over 30 days (`scripts/kpis.mjs`; the PR gate's
+  runs from the GitHub API by `scripts/pr-feedback.mjs`), with their inputs in `kpis.json` and three README badges
+  (`kpi-feedback.json`, `kpi-flake.json`, `kpi-drift.json`). A missing input leaves its card "not measured".
 - `badge.json`, which the "nightly tests" badge reads (shields.io endpoint): all test runs of both languages, coloured
   like the verdict (green passed, yellow passed with flaky, red failed); `streak.json` and `history.json` (below).
 **Merging:** a ruleset on `master` makes the PR pipeline a real gate: every change goes through a pull request, and
@@ -190,7 +194,8 @@ results and the Surefire XML reports and writes the run page's job summary:
   not count as clean. A failed attempt stays failed in `history.json` (one entry per run, the first one wins).
 - **Clean streak.** On `master`, the nightly adds its verdict to `history.json` on Pages (read back from there on the
   next run; `scripts/nightly-history-seed.json` holds the runs before it existed) and publishes `streak.json`, the
-  README's "clean nightlies" badge: passed runs in a row, the stability criterion of roadmap §5.
+  README's "clean nightlies" badge: passed runs in a row, the stability criterion of roadmap §5. Each entry also keeps the run's counted
+  test runs, flaky ones and whether the failure controls were caught, for the KPIs.
 - The Actions run list shows only each job's result: a run with a flaky test is ✅ there. The verdict is in the
   summary, the commit status and the badges.
 - a **Mermaid diagram of the run**: the TypeScript and Java lanes with their counts; the setup nodes follow the job
