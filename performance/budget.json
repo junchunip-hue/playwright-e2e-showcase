@@ -1,0 +1,13 @@
+{
+  "$comment": "N4 (docs/test-plan.md): the API latency budget, read by the Playwright gate (tests/performance/api-latency.spec.ts) and the k6 script (performance/catalogue.k6.js). Change it here only, with the measured numbers that justify it (ADR 0015).",
+  "virtualUsers": 20,
+  "iterationsPerUser": 10,
+  "warmupRequests": 10,
+  "p95Ms": 300,
+  "maxErrorRate": 0,
+  "endpoints": [
+    { "name": "catalogue page", "path": "/products?page=1" },
+    { "name": "product detail", "path": "/products/{productId}" },
+    { "name": "search", "path": "/products/search?q=pliers" }
+  ]
+}

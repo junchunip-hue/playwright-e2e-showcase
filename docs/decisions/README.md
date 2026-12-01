@@ -19,3 +19,4 @@ New decisions get the next number; a reversed decision is marked "Superseded" an
 | [0012](0012-gherkin-features-with-layered-steps.md) | Scenarios are shared Gherkin features, run in both languages through steps → pages → modules |
 | [0013](0013-failures-stay-failures.md) | A failing test stays a failure (no known-issue markers), and every report shows the failed step and the steps not run |
 | [0014](0014-pr-impact-comments.md) | Every PR gets two comments: the scenarios (and steps) it can affect, and a structure check |
+| [0015](0015-api-performance-gate.md) | The catalogue API has a latency budget (N4): a Playwright gate and k6 on the same budget, in a nightly job of their own |

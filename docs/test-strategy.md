@@ -20,7 +20,8 @@
 | Admin product management → customer purchase | Medium | Low | P2 | API + journey (own Toolshop only) | A8, S3 |
 | Contact form, i18n | Low | Low | Later | – | S7 (optional) |
 
-Every API response is also contract-checked (A0); rendering and accessibility are N1 and N2.
+Every API response is also contract-checked (A0); rendering and accessibility are N1 and N2, the catalogue API's
+latency under concurrent users is N4.
 
 ## 3. Layers
 - **API first:** contracts, validation and negative cases are faster and more stable at API level
@@ -73,13 +74,14 @@ Suites are selected by name (`SUITE=pr`), and a tag check keeps both honest
 ## 7. Two languages
 Scenarios are written once as Gherkin features (`features/`) and run by both suites through the same layers:
 steps → pages → modules ([ADR 0012](decisions/0012-gherkin-features-with-layered-steps.md)). Only the quality and
-architecture checks (N1–N3) are plain specs.
+architecture checks (N1–N4) are plain specs.
 
 TypeScript is the primary suite. Java runs the very same feature files (Cucumber-JVM on JUnit 5), so every scenario (A, U, S)
 has the same ID and tier in both, and each pipeline runs a TypeScript lane and a Java lane over the same scenarios; only the quality and architecture checks
-(N1–N3) are TypeScript-only ([ADR 0002](decisions/0002-typescript-primary-java-twin.md),
+(N1–N4) are TypeScript-only ([ADR 0002](decisions/0002-typescript-primary-java-twin.md),
 [ADR 0009](decisions/0009-every-journey-in-both-languages.md), [java.md](java.md)).
 
 ## 8. Out of scope (deliberately)
-Performance/load testing against the public demo (shared infrastructure), payment provider internals, email delivery,
+Performance/load testing against the public demo (shared infrastructure; N4 measures our own Toolshop in CI, and as
+a regression guard, not a capacity test), payment provider internals, email delivery,
 accessibility or visual checks on more than one browser.

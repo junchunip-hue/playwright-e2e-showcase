@@ -344,6 +344,8 @@ const flow = nightly
       'flowchart LR',
       '  PR([Nightly 02:00 UTC]) --> TS1[3 shards × Chromium,<br/>Firefox, WebKit]',
       '  TS1 --> TS2[Toolshop per shard]',
+      '  PR --> P1[API performance N4<br/>own Toolshop, alone]',
+      '  P1 --> TS3',
       `  TS2 --> TS3["Merged TypeScript report<br/>${counts(tsSum)}"]`,
       '  PR --> J1[Compile + Chromium]',
       '  J1 --> J2[Toolshop in Docker]',
@@ -613,7 +615,7 @@ const md = [
     (id) => `| ${id === 'U6' ? 'U6 (S1)' : id} | ${cell(ts.get(id))} | ${cell(java.get(id))} | ${coverage(id)} |`,
   ),
   '',
-  'Every A, U and S ID must show results in both columns (same tier, so same pipeline); N IDs are TypeScript-only (ADR 0009).',
+  'Every A, U and S ID must show results in both columns (same tier, so same pipeline); N IDs are TypeScript-only (ADR 0009); N4 measures the API under load in its own job.',
   '',
   ...controlSection,
 ].join('\n');

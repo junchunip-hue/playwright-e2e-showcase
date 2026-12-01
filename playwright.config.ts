@@ -97,6 +97,10 @@ export default defineConfig({
     // Static rules about the pipeline and code (cycles, self-triggering workflows): no browser, no Toolshop.
     { name: 'architecture', testDir: './tests/architecture' },
 
+    // API latency under load (N4): no browser, no trace (it would record hundreds of requests). The nightly runs it in
+    // its own job, alone on its Toolshop (ADR 0015).
+    { name: 'performance', testDir: './tests/performance', use: { trace: 'off' } },
+
     // Browser tests: the generated UI and journey features, tests/quality (a11y, visual) and the agents' seed (tests/ui).
     {
       name: 'chromium',

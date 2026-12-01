@@ -9,12 +9,13 @@ Gherkin feature**, and run by two suites: **Playwright + TypeScript** (playwrigh
 (Cucumber-JVM on JUnit 5). It targets the open-source [Toolshop](https://practicesoftwaretesting.com) demo shop.
 
 **At a glance:** 34 feature scenarios (41 test cases with Scenario Outline examples, plus the failure controls C1 and C2)
-run in both languages · 73 TypeScript test cases including quality and architecture checks: 111 runs a night across
-Chromium, Firefox and WebKit (109 test runs + 2 sign-in setups, one per shard with browser tests) · one verdict per
+run in both languages · 74 TypeScript test cases including quality, architecture and API performance checks: 112 runs
+a night (110 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
+tests) · one verdict per
 run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
 
-The "nightly tests" badge above is the latest nightly's count of runs in both languages (111 TypeScript, including the
-sign-in setups, + 41 Java = 152), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
+The "nightly tests" badge above is the latest nightly's count of runs in both languages (112 TypeScript, including the
+sign-in setups, + 41 Java = 153), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
 which fail on purpose and are never counted: the TypeScript and the Java report each list them as their failed tests,
 and the results page shows them right below the two lanes. Both badges open the nightly's results page: the verdict, the count split by
 language with the TypeScript report and the Java report (both Playwright HTML reports, in the same format), the
@@ -100,6 +101,10 @@ API scenarios read the same way; the API client stands in for the page
   ([results page, "Failure controls"](https://junchunip-hue.github.io/playwright-e2e-showcase/#control)).
 - Network mocking shows what a customer sees when the backend is slow or fails ([`resilience.feature`](features/journeys/resilience.feature), mocking in [`network.page.ts`](src/pages/network.page.ts)).
 - Accessibility (axe, WCAG 2.1 AA) and visual regression run in [`tests/quality/`](tests/quality/).
+- The API has a latency budget: every night, alone on its own Toolshop, 20 concurrent users browse the catalogue API
+  and N4 fails when p95 latency or the error rate exceeds [`performance/budget.json`](performance/budget.json); k6
+  runs the same load from the same budget ([`api-latency.spec.ts`](tests/performance/api-latency.spec.ts),
+  [`catalogue.k6.js`](performance/catalogue.k6.js), [ADR 0015](docs/decisions/0015-api-performance-gate.md)).
 - The full suite runs nightly on Chromium, Firefox and WebKit.
 
 **4. A pipeline that guards itself**
@@ -141,6 +146,7 @@ flowchart LR
   subgraph N["Nightly 02:00 UTC"]
     direction LR
     SH["TypeScript: 3 shards ×<br/>Chromium, Firefox, WebKit"] --> M["Merged HTML report"] --> NS["Summary: verdict<br/>+ commit status"]
+    PF["N4 API performance:<br/>own job, own Toolshop<br/>+ k6, same budget"] --> M
     NJ["Java: every feature"] --> NS
     C["Failure controls C1 (API), C2 (UI),<br/>both languages (fail on purpose,<br/>not counted)"] -.-> NS
     NS --> P["GitHub Pages: results page,<br/>TS report, Java report, badges"]
@@ -180,6 +186,7 @@ the TypeScript lane did. That run itself still said "Passed": it exposed the bug
 | UI | U1–U5 | Login, search (incl. UI = API), cart | [`features/ui`](features/ui/), TS + Java |
 | Journeys | U6 (S1), S2–S6 | First purchase, every payment method, admin → customer → admin, guest checkout, returning customer with invoice download, slow or failing backend (network mocking) | [`features/journeys`](features/journeys/), TS + Java |
 | Quality | N1, N2 | Visual regression, accessibility (WCAG 2.1 AA) | [`tests/quality`](tests/quality/), TS |
+| Performance | N4 | Catalogue API under 20 concurrent users: p95 latency and error rate within budget; k6 on the same budget | [`tests/performance`](tests/performance/), [`performance`](performance/), TS |
 | Architecture | N3 | Pipeline cannot loop or hang (bounded, cached browser installs), layer rules, no dependency cycle (TS imports, Java classes), TS/Java parity, equal CI retries, same Playwright minor | [`tests/architecture`](tests/architecture/), TS |
 | Control | C1, C2 | Not product tests: fail on purpose every night to show how an API failure (C1) and a UI failure with its screenshot (C2) are reported; never counted | [`features/control`](features/control/), TS + Java |
 
@@ -208,6 +215,7 @@ src/
 tests/
   quality/      accessibility and visual regression (N1, N2)
   architecture/ rules about the pipeline and the code itself (N3)
+  performance/  the API latency gate (N4)
   auth.setup.ts the sign-in setup: signs the demo customer in once per shard with browser tests
   ui/           the Playwright Test Agents' seed
   features/     generated from features/ by `npx bddgen` (git-ignored)
@@ -223,6 +231,7 @@ scripts/        suite runner, demo, formatter (format.mjs), step catalogue (step
                 specs/ and become features, never committed generated specs (see specs/README.md)
 docs/           strategy, test plan, coding rules, step catalogue (steps.md), CI, Java, roadmap, decisions (ADRs)
 .github/        workflows (PR smoke, PR impact, nightly, baselines), shared actions, Dependabot, the PR template
+performance/    the N4 latency budget (budget.json) and the k6 script on the same budget
 .githooks/      pre-push: code style and step checks (installed by npm install)
 CONTRIBUTING.md how to add a scenario, step by step
 CLAUDE.md       guide for Claude Code sessions, local or cloud: what to read, structure, checks, working rules
