@@ -22,3 +22,4 @@ New decisions get the next number; a reversed decision is marked "Superseded" an
 | [0015](0015-api-performance-gate.md) | The catalogue API has a latency budget (N4): a Playwright gate and k6 on the same budget, in a nightly job of their own |
 | [0016](0016-xray-export-and-traceability.md) | Results leave the pipeline in Xray's import format, every night, and the results page traces them to requirements |
 | [0017](0017-portable-stack-and-aws-reference.md) | The PR gate runs on any Docker host with one command (`npm run stack`); AWS is a documented reference architecture |
+| [0018](0018-quality-kpis-from-pipeline-data.md) | Four quality KPIs (PR feedback loop, flake rate, defect detection, cross-language drift), computed every night from the pipeline's own data |

@@ -1,22 +1,24 @@
 // Builds the nightly's GitHub Pages landing page, so the README badges open one page for both languages:
-//   index.html       the verdict, both lanes with their counts (the badge's total, split), the failure controls,
+//   index.html       the verdict, the quality KPIs (scripts/kpis.mjs), both lanes with their counts (the badge's total, split), the failure controls,
 //                    TypeScript vs Java per test ID, flaky tests, failed tests with their failed and not-run steps,
 //                    and the nightly history
 //   typescript/      the merged Playwright HTML report (put there by the workflow)
 //   java/            the Java results as the same kind of Playwright HTML report (scripts/java-report.mjs, workflow)
 // Every page carries the same navigation bar (scripts/site-nav.mjs): back one level, a breadcrumb up to the README.
-// Usage: node scripts/pages-site.mjs <summary.json> <site-dir>
+// Usage: node scripts/pages-site.mjs <summary.json> <site-dir> [pr-feedback.json]
 //   summary.json comes from pipeline-summary.mjs (env SUMMARY_JSON); <site-dir>/history.json and streak.json from
-//   nightly-history.mjs. Missing inputs leave their section out instead of failing the publish.
+//   nightly-history.mjs; pr-feedback.json from pr-feedback.mjs. Missing inputs leave their section out instead of
+//   failing the publish. Also writes <site-dir>/kpis.json and the README's KPI badges (kpi-*.json).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { badges, kpis, percent } from './kpis.mjs';
 import { CODE_FONT, TEXT_FONT } from './report-fonts.mjs';
 // The site's navigation bar, the same on every page: back one level, or any level above.
 import { NAV_CSS, navBar, REPO } from './site-nav.mjs';
 import { readRequirements } from './traceability.mjs';
 
-const [summaryFile, siteDir] = process.argv.slice(2);
+const [summaryFile, siteDir, feedbackFile] = process.argv.slice(2);
 if (!summaryFile || !siteDir) {
   console.error('Usage: node scripts/pages-site.mjs <summary.json> <site-dir>');
   process.exit(2);
@@ -31,13 +33,14 @@ const read = (file) => {
 const summary = read(summaryFile);
 const history = read(join(siteDir, 'history.json')) ?? [];
 const streak = read(join(siteDir, 'streak.json'));
+const feedback = read(feedbackFile);
 
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 const VERDICT = {
   passed: { cls: 'ok', icon: '✅', title: 'Passed', text: 'no failed and no flaky tests' },
@@ -83,6 +86,11 @@ h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid 
 .big{font-size:28px;font-weight:600}.button{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);text-decoration:none;background:var(--bg)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}code{font:12.5px ${CODE_FONT};font-variant-ligatures:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0 0 16px}
+.kpi{border:1px solid var(--line);border-left:5px solid var(--skip-line);border-radius:8px;padding:12px 14px;background:var(--card)}
+.kpi h3{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.kpi .big{margin:2px 0}.kpi p{margin:4px 0 0;font-size:13.5px}.kpi-ok{border-left-color:var(--ok-line)}
+.kpi-warn{border-left-color:var(--flaky-line)}.kpi-bad{border-left-color:var(--bad-line)}
 .dots{display:flex;flex-wrap:wrap;gap:6px}.dot{display:inline-block;min-width:44px;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid;text-decoration:none;font-size:13px}
 details{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--card)}summary{cursor:pointer;padding:8px 10px}
 details ol{margin:0 0 10px;padding:0 12px 0 40px}details p{margin:6px 12px}.step-failed,.step-undefined{color:var(--bad-fg)}.step-skipped,.step-pending{color:var(--muted)}`;
@@ -182,6 +190,55 @@ ${rows.join('\n')}
 <p class="muted">Not tied to one requirement, they apply to all: ${untraced.sort(byPlanOrder).map(esc).join(', ') || 'none'} (contracts, visual, accessibility, architecture).</p>`;
 }
 
+/** The four quality KPIs as cards (ADR 0018), each with what it measures; data in kpis.json. */
+function kpiCards(k) {
+  const card = (status, title, big, lines) =>
+    `<div class="kpi kpi-${status}"><h3>${title}</h3><div class="big">${esc(big)}</div>${lines
+      .filter(Boolean)
+      .map((l) => `<p class="muted">${l}</p>`)
+      .join('')}</div>`;
+  const fb = k.feedback;
+  const fl = k.flake;
+  const dx = k.detection;
+  const dr = k.drift;
+  const days = `last ${k.window.days} days`;
+  const cards = [
+    card(
+      fb?.status ?? 'none',
+      'PR feedback loop',
+      fb?.medianMinutes != null ? `${fb.medianMinutes} min` : '–',
+      fb?.runs
+        ? [
+            `median from a push to the PR gate's verdict, both languages; p90 ${esc(fb.p90Minutes)} min`,
+            `${plural(fb.runs, 'PR run')} on ${plural(fb.prs, 'PR')}, ${days}`,
+          ]
+        : ['not measured on this run'],
+    ),
+    card(fl.status, 'Flake rate', percent(fl.nightlyRate), [
+      `${fl.flakyNightlies} of ${plural(fl.nightlies, 'nightly', 'nightlies')} had a test that passed only on a retry, ${days}`,
+      fl.rate !== null
+        ? `test runs: ${percent(fl.rate)} flaky (${fl.flakyTests} of ${fl.tests}, the ${plural(fl.countedNightlies, 'nightly', 'nightlies')} with counts)`
+        : '',
+    ]),
+    card(dx.status, 'Defect detection', dx.controls ? `${dx.caught}/${dx.controls}` : '–', [
+      dx.controls
+        ? `failure controls ${esc(dx.controlIds.join(', '))} caught tonight, in both languages${dx.nightsRecorded ? `; caught on ${dx.nightsCaught} of ${plural(dx.nightsRecorded, 'recorded nightly', 'recorded nightlies')}` : ''}`
+        : 'no failure controls in this run',
+      dx.redPrRuns !== null
+        ? `${plural(dx.redPrRuns, 'red PR gate run')} on ${plural(dx.stoppedPrs, 'PR')} stopped before <code>master</code>; ${plural(dx.redNightlies, 'red nightly', 'red nightlies')} on <code>master</code>, ${days}`
+        : `${plural(dx.redNightlies, 'red nightly', 'red nightlies')} on <code>master</code>, ${days}`,
+    ]),
+    card(dr.status, 'Cross-language drift', percent(dr.rate), [
+      `${dr.both} of ${dr.ids} A, U and S IDs ran in TypeScript and Java tonight${dr.missing.length ? ` (missing: ${esc(dr.missing.join(', '))})` : ''}`,
+      dr.differ.length
+        ? `different results: ${esc(dr.differ.join(', '))}`
+        : 'same result in both languages for every ID',
+    ]),
+  ];
+  return `<h2 id="kpis">Quality KPIs</h2><div class="kpis">${cards.join('\n')}</div>
+<p class="muted">Computed on every nightly from the pipeline's own data, never typed in (<a href="kpis.json">kpis.json</a>, ADR 0018): the PR gate's runs from the GitHub API, the nightly history and this run's results. Green on target, gold to watch, red off target.</p>`;
+}
+
 function landing(s) {
   if (!s) return page('Nightly results', '<h1>Nightly results</h1><p>No summary for the latest nightly.</p>');
   const v = VERDICT[s.verdict] ?? VERDICT.none;
@@ -228,6 +285,8 @@ ${control.map((f) => `<tr><td>${esc(f.id)}</td><td>${esc(f.project)}</td><td>${e
 <div class="verdict ${v.cls}"><strong>${v.icon} ${esc(v.title)}</strong>${failedText ? `: ${esc(failedText)}` : ''}<br>
 ${s.rerunNote ? `${esc(s.rerunNote)}<br>` : ''}${controlNote ? `${controlNote.slice(4)}<br>` : ''}
 <span>${esc(when)}${s.run.url ? ` · <a href="${esc(s.run.url)}">run #${esc(s.run.number)}</a>` : ''}${s.run.sha ? ` · commit <a href="${REPO}/commit/${esc(s.run.sha)}"><code>${esc(s.run.sha)}</code></a>` : ''}</span></div>`);
+
+  sections.push(kpiCards(kpis({ summary: s, history, feedback })));
 
   sections.push(`<div class="lanes">
 <div class="lane"><h3>TypeScript</h3><div class="big">${total(ts.runs)}</div>
@@ -298,4 +357,18 @@ TypeScript runs U and S IDs once per browser (Chromium, Firefox, WebKit), A and 
 
 mkdirSync(siteDir, { recursive: true });
 writeFileSync(join(siteDir, 'index.html'), landing(summary));
+if (summary) {
+  const k = kpis({ summary, history, feedback });
+  writeFileSync(
+    join(siteDir, 'kpis.json'),
+    `${JSON.stringify(k, null, 2)}
+`,
+  );
+  for (const [file, badge] of Object.entries(badges(k)))
+    writeFileSync(
+      join(siteDir, file),
+      `${JSON.stringify(badge)}
+`,
+    );
+}
 console.log(`Pages: index.html (verdict ${summary?.verdict ?? 'missing'})`);

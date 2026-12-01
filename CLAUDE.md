@@ -74,7 +74,7 @@ src/  (TypeScript)         java/src/test/java/com/showcase/  (Java)
   tags.ts                      the only tag and suite registry: what the PR gate and the nightly run
   reporters/, a11y/, visual/ ↔ report/ScenarioLog, ActionLog, ActionAgent (feed the Java report)
 tests/         architecture/ (N3), quality/ (N1 visual, N2 a11y), performance/ (N4), auth.setup.ts, ui/seed.spec.ts (agents' seed)
-scripts/       suite runner, demo, format, step catalogue, CI summary, reports, Pages site, Xray export, PR impact
+scripts/       suite runner, demo, format, step catalogue, CI summary, reports, Pages site, KPIs, Xray export, PR impact
 .github/       workflows/ (pr-smoke, pr-impact, nightly-regression, compose-stack, update-visual-baselines), actions/,
                pull_request_template.md, dependabot.yml
 .claude/agents/, .mcp.json   Playwright Test Agents: exploration only; generated specs are not committed (specs/README.md)
