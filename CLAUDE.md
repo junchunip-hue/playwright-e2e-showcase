@@ -75,7 +75,7 @@ src/  (TypeScript)         java/src/test/java/com/showcase/  (Java)
   reporters/, a11y/, visual/ ↔ report/ScenarioLog, ActionLog, ActionAgent (feed the Java report)
 tests/         architecture/ (N3), quality/ (N1 visual, N2 a11y), performance/ (N4), auth.setup.ts, ui/seed.spec.ts (agents' seed)
 scripts/       suite runner, demo, format, step catalogue, CI summary, reports, Pages site, Xray export, PR impact
-.github/       workflows/ (pr-smoke, pr-impact, nightly-regression, update-visual-baselines), actions/ (shared),
+.github/       workflows/ (pr-smoke, pr-impact, nightly-regression, compose-stack, update-visual-baselines), actions/,
                pull_request_template.md, dependabot.yml
 .claude/agents/, .mcp.json   Playwright Test Agents: exploration only; generated specs are not committed (specs/README.md)
 ```
@@ -98,6 +98,7 @@ npm run format              # fix style in both languages (format:check only che
 npm run steps               # rewrite docs/steps.md
 npm run test:api            # API features, no browser
 npm run test:pr             # the PR gate's TypeScript suite: smoke + a11y + visual, API and Chromium
+npm run stack               # Docker host: pinned Toolshop + both suites' PR gate in containers (docker-compose.yml)
 npx bddgen && npx playwright test --project=chromium -g "U6"      # one ID; run bddgen before a bare playwright test
 node scripts/pr-impact.mjs --base origin/master                   # the scenarios this branch can affect
 cd java

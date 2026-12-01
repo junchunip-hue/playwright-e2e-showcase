@@ -238,6 +238,7 @@ docs/           strategy, test plan, coding rules, step catalogue (steps.md), CI
 .github/        workflows (PR smoke, PR impact, nightly, baselines), shared actions, Dependabot, the PR template
 performance/    the N4 latency budget (budget.json) and the k6 script on the same budget
 .githooks/      pre-push: code style and step checks (installed by npm install)
+docker-compose.yml the pinned Toolshop and both suites' runners (npm run stack, scripts/stack.mjs)
 CONTRIBUTING.md how to add a scenario, step by step
 CLAUDE.md       guide for Claude Code sessions, local or cloud: what to read, structure, checks, working rules
 ```
@@ -267,6 +268,14 @@ Locally the tests run against the public demo, which other people use too:
   with `npx playwright test tests/quality/visual.spec.ts --update-snapshots`
   ([why](docs/decisions/0004-visual-baselines-from-ci.md)).
 
+Or everything at once on any Docker host, against the pinned Toolshop instead of the public demo:
+```bash
+npm run stack               # Toolshop + the PR gate of both suites in containers, then cleans up (docker-compose.yml)
+```
+It runs the same pinned Toolshop as CI and both suites in Playwright's images (ADR 0017); the `Compose stack` workflow
+proves it on every change. How the nightly would run on AWS (ECS Fargate, S3, CloudFront):
+[reference architecture](docs/aws-reference-architecture.md).
+
 Java (JDK 21+, the same `.env`), see [docs/java.md](docs/java.md):
 ```bash
 cd java
@@ -284,7 +293,7 @@ HEADED=1 SLOW_MO=400 ./mvnw test -Dcucumber.filter.name="U6: .*"   # live demo o
 | How do I add a scenario? | [CONTRIBUTING.md](CONTRIBUTING.md): from test-plan ID to a green PR · rules: [docs/coding-rules.md](docs/coding-rules.md) · existing steps: [docs/steps.md](docs/steps.md) |
 | Why is it built this way? | [docs/test-strategy.md](docs/test-strategy.md) |
 | What runs, where, and which IDs exist? | [docs/test-plan.md](docs/test-plan.md) |
-| How does the pipeline work and protect itself? | [docs/ci.md](docs/ci.md) |
+| How does the pipeline work and protect itself? | [docs/ci.md](docs/ci.md) · on any Docker host: `npm run stack` · on AWS: [reference architecture](docs/aws-reference-architecture.md) |
 | Which decisions were made, and why? | [docs/decisions/](docs/decisions/) |
 | Where do I see the latest results? | [Nightly results page](https://junchunip-hue.github.io/playwright-e2e-showcase/): verdict, [TypeScript report](https://junchunip-hue.github.io/playwright-e2e-showcase/typescript/) (3 browsers), [Java report](https://junchunip-hue.github.io/playwright-e2e-showcase/java/) (same format), history · each run's summary in [Actions](https://github.com/junchunip-hue/playwright-e2e-showcase/actions): run diagram, failed tests with their steps, TS vs Java per ID ([how](docs/ci.md#pipeline-summary)) |
 | What comes next? | [docs/roadmap.md §6](docs/roadmap.md#6-what-comes-next): keep it green, optional S7, ranked candidates, backlog |

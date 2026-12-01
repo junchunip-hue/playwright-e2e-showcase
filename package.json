@@ -18,6 +18,7 @@
     "check:steps": "node scripts/step-catalog.mjs --check",
     "report": "playwright show-report",
     "demo": "node scripts/demo.mjs",
+    "stack": "node scripts/stack.mjs",
     "codegen": "playwright codegen https://practicesoftwaretesting.com",
     "lint": "eslint .",
     "format": "node scripts/format.mjs",
