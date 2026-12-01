@@ -10,16 +10,19 @@
   Local runs can target the public demo.
 
 ## 2. Risk-based prioritisation
-| Journey | Business impact | Change frequency | Priority | Layer | Covered by |
-|---|---|---|---|---|---|
-| Login / session | High (blocks everything) | Low | P1 | UI smoke + API | U1, U2, A2, A3 |
-| Product search & filter | High (revenue entry point) | Medium | P1 | UI + API consistency | U3, U4, A1, A7 |
-| Add to cart → checkout | Critical (revenue) | Medium | P1 | E2E journey | U5, U6 (S1), S2, S4, S5, S6, A9 |
-| Who may read or change orders and products | High (privacy, integrity) | Low | P1 | API negatives | A6; A10/A11 removed (upstream defect, test plan "Findings") |
-| Registration | Medium | Low | P2 | API rules, data setup | A4, A5 |
-| Admin product management → customer purchase | Medium | Low | P2 | API + journey (own Toolshop only) | A8, S3 |
-| Contact form, i18n | Low | Low | Later | – | S7 (optional) |
+| ID | Journey | Business impact | Change frequency | Priority | Layer | Covered by |
+|---|---|---|---|---|---|---|
+| R1 | Login / session | High (blocks everything) | Low | P1 | UI smoke + API | U1, U2, A2, A3 |
+| R2 | Product search & filter | High (revenue entry point) | Medium | P1 | UI + API consistency | U3, U4, A1, A7 |
+| R3 | Add to cart → checkout | Critical (revenue) | Medium | P1 | E2E journey | U5, U6 (S1), S2, S4, S5, S6, A9 |
+| R4 | Who may read or change orders and products | High (privacy, integrity) | Low | P1 | API negatives | A6; A10/A11 removed (upstream defect, test plan "Findings") |
+| R5 | Registration | Medium | Low | P2 | API rules, data setup | A4, A5 |
+| R6 | Admin product management → customer purchase | Medium | Low | P2 | API + journey (own Toolshop only) | A8, S3 |
+| R7 | Catalogue stays fast for concurrent shoppers | High (revenue entry point) | Medium | P2 | API performance (own Toolshop) | N4 |
+| R8 | Contact form, i18n | Low | Low | Later | – | S7 (optional) |
 
+Each row is a requirement with a stable ID (R1, R2, …): the results page shows each one with the latest result of
+its tests, and the Xray export labels each test with it ([ADR 0016](decisions/0016-xray-export-and-traceability.md)).
 Every API response is also contract-checked (A0); rendering and accessibility are N1 and N2, the catalogue API's
 latency under concurrent users is N4.
 

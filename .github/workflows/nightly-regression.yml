@@ -443,8 +443,30 @@ jobs:
           curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/history.json" -o previous-history.json             || echo "No published history yet: starting from the seed"
           node scripts/nightly-history.mjs previous-history.json scripts/nightly-history-seed.json site
 
-      # index.html: verdict, both lanes, the failure controls, TS vs Java per ID, flaky, failed tests with their steps,
-      # history.
+      # The run's results in Xray's JSON import format, one Test Execution per language (scripts/export-xray.mjs,
+      # ADR 0016): an artifact of every run, and published next to the results page from master.
+      - name: Export the results for Xray
+        id: xray
+        continue-on-error: true
+        run: >-
+          node scripts/export-xray.mjs --ts results/ts/ts-results.json --java results/java --out xray
+          --run-number "${{ github.run_number }}" --revision "${GITHUB_SHA::7}"
+          --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Upload the Xray import files
+        if: ${{ steps.xray.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: xray-import
+          path: xray/
+          retention-days: 30
+
+      - name: Add the Xray import files to the site
+        if: ${{ steps.xray.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        run: mkdir -p site && cp -r xray site/xray
+
+      # index.html: verdict, both lanes, the failure controls, TS vs Java per ID, requirements traceability, flaky,
+      # failed tests with their steps, history.
       - name: Build the landing page
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
         continue-on-error: true # without it the reports and badges still publish

@@ -125,6 +125,10 @@ API scenarios read the same way; the API client stands in for the page
   whether the PR's smoke runs it; a second comment checks the structure (architecture rules, types, Java compile and dry
   run, dependency cycles and layer direction across the whole repository, and every dependency the PR adds). Both update on every push
   ([ADR 0014](docs/decisions/0014-pr-impact-comments.md)).
+- Results reach Jira too: every night the run is exported in Xray's JSON import format, one Test Execution per
+  language, each test labelled with the requirements it covers, and the results page shows the requirements
+  traceability matrix: requirement, priority, tests, latest result ([`export-xray.mjs`](scripts/export-xray.mjs),
+  [ADR 0016](docs/decisions/0016-xray-export-and-traceability.md)).
 - Flaky is visible, never silent: both lanes retry a failed test twice in CI, and a test that passed only on a retry
   turns the verdict gold (⚠️ passed with flaky) and is listed by name with its first error, as an annotation and in the
   commit status ([ADR 0011](docs/decisions/0011-retries-and-flaky-tests.md)).
@@ -225,8 +229,9 @@ java/           the same features in Java: RunCucumberTest + steps/ → pages/ �
 scripts/        suite runner, demo, formatter (format.mjs), step catalogue (step-catalog.mjs), bounded browser
                 install, the CI pipeline summary, the Java report (java-report.mjs), the screenshot viewer for both
                 reports (report-lightbox.mjs), the step colours (report-step-colors.mjs) and fonts (report-fonts.mjs), the
-                site's navigation bar (site-nav.mjs), the nightly's history and results page on GitHub Pages, and the PR
-                impact comments (pr-impact.mjs, pr-structure.mjs, impact/model.mjs)
+                site's navigation bar (site-nav.mjs), the nightly's history and results page on GitHub Pages, the Xray
+                export and the requirements traceability (export-xray.mjs, traceability.mjs), and the PR impact comments
+                (pr-impact.mjs, pr-structure.mjs, impact/model.mjs)
 .claude/agents/ Playwright Test Agents (planner, generator, healer) with .mcp.json: an exploration aid; plans land in
                 specs/ and become features, never committed generated specs (see specs/README.md)
 docs/           strategy, test plan, coding rules, step catalogue (steps.md), CI, Java, roadmap, decisions (ADRs)

@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { CODE_FONT, TEXT_FONT } from './report-fonts.mjs';
 // The site's navigation bar, the same on every page: back one level, or any level above.
 import { NAV_CSS, navBar, REPO } from './site-nav.mjs';
+import { readRequirements } from './traceability.mjs';
 
 const [summaryFile, siteDir] = process.argv.slice(2);
 if (!summaryFile || !siteDir) {
@@ -135,6 +136,52 @@ const streakText = (message) => {
   return m ? `${m[1]} clean ${Number(m[1]) === 1 ? 'nightly' : 'nightlies'} in a row${m[2]}` : message;
 };
 
+/** One test ID's latest result over both languages: the worst outcome wins. */
+const idState = (row) => {
+  if (!row) return { icon: '–', worst: 0 };
+  const sum = (k) => (row.ts?.[k] ?? 0) + (row.java?.[k] ?? 0);
+  if (sum('failed')) return { icon: '❌', worst: 4 };
+  if (sum('notRun') || sum('skipped')) return { icon: '⛔', worst: 3 };
+  if (sum('flaky')) return { icon: '⚠️', worst: 2 };
+  return { icon: '✅', worst: 1 };
+};
+
+/**
+ * Requirements → tests → latest result (docs/test-strategy.md §2, scripts/traceability.mjs): what a PM or an auditor
+ * asks of a test suite. A requirement is as good as its worst test; one without tests says so instead of passing.
+ */
+function traceability(s) {
+  let reqs;
+  try {
+    reqs = readRequirements();
+  } catch (e) {
+    return `<h2 id="traceability">Requirements traceability</h2><p>⚠️ Could not read the requirements: ${esc(e.message)}</p>`;
+  }
+  const byId = new Map(s.rows.map((r) => [r.id, r]));
+  const traced = new Set(reqs.flatMap((r) => r.tests));
+  const untraced = s.rows.map((r) => r.id).filter((id) => !traced.has(id) && !(ALIASES[id] && traced.has(ALIASES[id])));
+  const LABEL = ['not covered', 'passed', 'passed, with a flaky test', 'a test did not run', 'a test failed'];
+  const rows = reqs.map((r) => {
+    // "U6 (S1)" is one test with two IDs: shown once, under the ID the results use.
+    const ids = r.tests.filter((t) => !r.tests.some((k) => ALIASES[k] === t));
+    const tests = ids.map((t) => [withAlias(t), idState(byId.get(t))]);
+    const ran = tests.filter(([, st]) => st.worst);
+    const worst = Math.max(0, ...ran.map(([, st]) => st.worst));
+    const status = ran.length ? `${['', '✅', '⚠️', '⛔', '❌'][worst]} ${LABEL[worst]}` : `– ${LABEL[0]}`;
+    const list = tests.length ? tests.map(([t, st]) => `${st.icon} ${esc(t)}`).join(' · ') : '–';
+    return `<tr><td>${esc(r.id)}</td><td>${esc(r.journey)}</td><td>${esc(r.priority)}</td><td>${list}${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ''}</td><td>${status}</td></tr>`;
+  });
+  const xray = existsSync(join(siteDir, 'xray', 'xray-typescript.json'))
+    ? ' The same results in Xray\'s import format, one Test Execution per language: <a href="xray/xray-typescript.json">xray-typescript.json</a>, <a href="xray/xray-java.json">xray-java.json</a>.'
+    : '';
+  return `<h2 id="traceability">Requirements traceability</h2>
+<p>Each requirement is a row of the risk table in <a href="${REPO}/blob/master/docs/test-strategy.md">test-strategy.md</a>; its tests show their latest result in both languages.${xray}</p>
+<div class="scroll"><table><tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Tests</th><th>Status</th></tr>
+${rows.join('\n')}
+</table></div>
+<p class="muted">Not tied to one requirement, they apply to all: ${untraced.sort(byPlanOrder).map(esc).join(', ') || 'none'} (contracts, visual, accessibility, architecture).</p>`;
+}
+
 function landing(s) {
   if (!s) return page('Nightly results', '<h1>Nightly results</h1><p>No summary for the latest nightly.</p>');
   const v = VERDICT[s.verdict] ?? VERDICT.none;
@@ -231,6 +278,8 @@ ${[...s.rows]
 </table></div>
 <p class="muted">Every A, U and S ID runs in both languages; N IDs (visual, accessibility, architecture, API performance) are TypeScript-only.
 TypeScript runs U and S IDs once per browser (Chromium, Firefox, WebKit), A and N IDs once. U6 is also S1, the first journey.${control.length ? ` The failure controls (${esc(controlIds)}) are not in this table: they are shown above, not counted.` : ''}</p>`);
+
+  sections.push(traceability(s));
 
   if (history.length) {
     const cls = { passed: 'ok', flaky: 'flaky', rerun: 'flaky', failed: 'bad', unverified: 'flaky' };
