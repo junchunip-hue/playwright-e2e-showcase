@@ -101,4 +101,5 @@ trace viewer lists Playwright calls without the Gherkin steps around them.
 
 Every shared scenario starts signed out in both languages (`@logged-out`) and signs in inside the test when it needs
 to; journeys use fresh customers in both. The signed-in session that TypeScript saves once (`setup` project +
-`storageState`) is the starting state of the agents' seed (`tests/ui/seed.spec.ts`), not of a shared scenario.
+`storageState`) is the starting state of the TypeScript-only signed-in checks (N2 cart and account pages) and of the
+agents' seed (`tests/ui/seed.spec.ts`), not of a shared scenario.

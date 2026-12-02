@@ -106,4 +106,22 @@ test.describe('TypeScript/Java parity', { tag: [Tag.smoke, Tag.architecture] }, 
     expect(dependency, 'java/pom.xml: the Playwright dependency uses the property').toBe('${playwright.version}');
     expect(java, 'Playwright minor: java/pom.xml playwright.version vs package-lock.json @playwright/test').toBe(ts);
   });
+
+  test('N3: the Docker stack runs each suite on the Playwright image of its own version', () => {
+    // docker-compose.yml (npm run stack): an image older or newer than the suite's Playwright has other browsers.
+    const compose = readFileSync(join(ROOT, 'docker-compose.yml'), 'utf8');
+    const lock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as {
+      packages: Record<string, { version?: string }>;
+    };
+    const pom = readFileSync(join(ROOT, 'java', 'pom.xml'), 'utf8');
+    const image = (name: string): string | undefined =>
+      new RegExp(`image:\\s*mcr\\.microsoft\\.com/${name}:v([\\d.]+)-`).exec(compose)?.[1];
+
+    expect(image('playwright'), 'docker-compose.yml: TypeScript image vs package-lock.json @playwright/test').toBe(
+      lock.packages['node_modules/@playwright/test']?.version,
+    );
+    expect(image('playwright/java'), 'docker-compose.yml: Java image vs java/pom.xml playwright.version').toBe(
+      /<playwright\.version>\s*([^<\s]+)/.exec(pom)?.[1],
+    );
+  });
 });

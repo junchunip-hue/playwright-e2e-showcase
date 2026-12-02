@@ -18,6 +18,10 @@ concurrency:
 env:
   SHARD_TOTAL: 3
 
+# Least privilege: the token reads the repository and nothing else, unless a job asks for more (its own permissions).
+permissions:
+  contents: read
+
 jobs:
   # Full TypeScript suite (all tags) on Chromium, Firefox and WebKit, split across shards.
   # Every shard boots its own Toolshop, so shards never share data.
@@ -30,7 +34,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Start Toolshop
         uses: ./.github/actions/toolshop-start
@@ -58,7 +62,7 @@ jobs:
 
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blob-report-${{ matrix.shard }}
           path: blob-report/
@@ -83,7 +87,7 @@ jobs:
 
       - name: Upload the failure controls' blob report
         if: ${{ matrix.shard == 1 && !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blob-report-control
           path: blob-report-control/
@@ -98,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Start Toolshop
         uses: ./.github/actions/toolshop-start
@@ -119,7 +123,7 @@ jobs:
 
       - name: Upload the performance blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blob-report-performance
           path: blob-report-performance/
@@ -127,7 +131,7 @@ jobs:
 
       - name: Set up k6
         if: ${{ !cancelled() }}
-        uses: grafana/setup-k6-action@v1
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
 
       # The same load with k6, after the gate and on the same Toolshop. Its thresholds come from the same budget; a
       # breach shows as a warning here and in k6's summary (an artifact), while the gate above decides the verdict.
@@ -150,7 +154,7 @@ jobs:
 
       - name: Upload the k6 summary
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: k6-summary
           path: |
@@ -166,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node and dependencies
         uses: ./.github/actions/setup-node-suite
@@ -176,7 +180,7 @@ jobs:
       - name: Download blob reports
         id: download-blobs
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: all-blob-reports
           pattern: blob-report-*
@@ -188,7 +192,7 @@ jobs:
 
       - name: Download blob reports (retry)
         if: ${{ steps.download-blobs.outcome == 'failure' }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: all-blob-reports
           pattern: blob-report-*
@@ -212,14 +216,14 @@ jobs:
           node scripts/report-fonts.mjs playwright-report # readable text and code on every system
 
       - name: Upload results for the summary
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ts-results
           path: reports/ts-results.json
           retention-days: 30
 
       - name: Upload HTML report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: regression-report
           path: playwright-report/
@@ -243,7 +247,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # Full Java suite (all tags, not just smoke) against its own Toolshop.
   regression-java:
@@ -251,7 +255,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Start Toolshop
         uses: ./.github/actions/toolshop-start
@@ -274,7 +278,7 @@ jobs:
 
       - name: Upload JUnit reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-reports-nightly
           path: java/target/surefire-reports/
@@ -292,7 +296,7 @@ jobs:
 
       - name: Upload the failure controls' JUnit reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-reports-control
           path: java/target/control-reports/
@@ -302,7 +306,7 @@ jobs:
       # Traces exist only for failed attempts (RETAIN_ON_FAILURE), including those of a flaky test, whose job is green.
       - name: Upload Java traces of failed attempts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-reports-nightly-traces
           path: java/target/playwright/
@@ -324,25 +328,25 @@ jobs:
       statuses: write # the verdict as a commit status
       checks: read # error annotations of failed jobs
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download TypeScript results
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ts-results
           path: results/ts
 
       - name: Download Java results
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: junit-reports-nightly
           path: results/java
 
       - name: Download the Java failure controls' results
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: junit-reports-control
           path: results/java-control
@@ -350,7 +354,7 @@ jobs:
       # Traces of failed Java attempts (the failure controls' included), attached to the Java report.
       - name: Download the Java traces
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: junit-reports-nightly-traces
           path: results/java-traces
@@ -422,7 +426,7 @@ jobs:
       # the Java results under java/, and badge.json for the README badge (shields.io endpoint).
       - name: Download HTML report for GitHub Pages
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: regression-report
           path: site/typescript
@@ -469,7 +473,7 @@ jobs:
 
       - name: Upload the Xray import files
         if: ${{ steps.xray.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xray-import
           path: xray/
@@ -514,7 +518,7 @@ jobs:
 
       - name: Upload the Java report
         if: ${{ steps.java-report.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: java-report
           path: java-report/
@@ -526,6 +530,6 @@ jobs:
 
       - name: Upload GitHub Pages artifact
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && steps.history.outcome == 'success' }}
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/

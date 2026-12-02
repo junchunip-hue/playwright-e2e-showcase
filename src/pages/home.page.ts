@@ -37,8 +37,16 @@ export class HomePage {
     ]);
   }
 
-  async openProduct(name: string): Promise<void> {
-    await this.ui.productNames.filter({ hasText: name }).first().click();
+  /**
+   * Opens the catalogue and waits until it is complete: the products and the sidebar's category and brand filters,
+   * which arrive by separate requests. For checks of the whole page (N1 visual, N2 accessibility), so a screenshot or
+   * an axe scan never sees a half-loaded sidebar.
+   */
+  async openComplete(): Promise<void> {
+    await this.open();
+    await this.ui.productNames.first().waitFor();
+    await this.ui.categoryFilters.first().waitFor();
+    await this.ui.brandFilters.first().waitFor();
   }
 
   /** The product names in the result list, trimmed. */

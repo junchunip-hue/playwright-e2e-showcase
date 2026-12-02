@@ -58,11 +58,6 @@ public final class Payments {
         "gift-card", Map.of("gift_card_number", "ABCD1234EFGH5678", "validation_code", "AB12"));
   }
 
-  /** The S2 journeys: every method except cash on delivery, which is U6/S1 itself. */
-  public static List<Payment> journeyMethods() {
-    return List.of(bankTransfer(), creditCard(), buyNowPayLater(), giftCard());
-  }
-
   public static List<Payment> allMethods() {
     return List.of(cashOnDelivery(), bankTransfer(), creditCard(), buyNowPayLater(), giftCard());
   }

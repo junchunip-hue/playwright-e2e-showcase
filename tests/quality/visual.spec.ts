@@ -28,8 +28,7 @@ test.describe('Visual regression', { tag: [Tag.visual, Tag.regression] }, () => 
   });
 
   test('N1: catalogue filters', async ({ homePage }) => {
-    await homePage.open();
-    await expect(homePage.ui.productNames.first()).toBeVisible();
+    await homePage.openComplete();
     await expect(homePage.ui.filtersPanel).toHaveScreenshot('catalogue-filters.png');
   });
 

@@ -13,12 +13,12 @@ Gherkin feature**, and run by two suites: **Playwright + TypeScript** (playwrigh
 (Cucumber-JVM on JUnit 5). It targets the open-source [Toolshop](https://practicesoftwaretesting.com) demo shop.
 
 **At a glance:** 34 feature scenarios (41 test cases with Scenario Outline examples, plus the failure controls C1 and C2)
-run in both languages · 74 TypeScript test cases including quality, architecture and API performance checks: 112 runs
-a night (110 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
+run in both languages · 78 TypeScript test cases including quality, architecture and API performance checks: 116 runs
+a night (114 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
 tests) · one verdict per run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
 
-The "nightly tests" badge above is the latest nightly's count of runs in both languages (112 TypeScript, including the
-sign-in setups, + 41 Java = 153), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
+The "nightly tests" badge above is the latest nightly's count of runs in both languages (116 TypeScript, including the
+sign-in setups, + 41 Java = 157), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
 which fail on purpose and are never counted: the TypeScript and the Java report each list them as their failed tests,
 and the results page shows them right below the two lanes. The "nightly tests" and "clean nightlies" badges open the
 nightly's results page: the verdict, the quality KPIs, the count split by language with the TypeScript report and the

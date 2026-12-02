@@ -43,7 +43,11 @@ public final class Env {
     return fallback;
   }
 
-  /** Minimal KEY=VALUE parser; Maven runs from java/, so the shared file is one level up. */
+  /**
+   * Minimal KEY=VALUE parser, read like dotenv reads it for TypeScript: a value in matching quotes
+   * is taken as is, an unquoted value ends at " #" (a comment). Maven runs from java/, so the
+   * shared file is one level up.
+   */
   private static Map<String, String> loadDotEnv() {
     Map<String, String> values = new HashMap<>();
     for (Path candidate : List.of(Path.of("..", ".env"), Path.of(".env"))) {
@@ -53,12 +57,23 @@ public final class Env {
           String trimmed = line.trim();
           int eq = trimmed.indexOf('=');
           if (trimmed.isEmpty() || trimmed.startsWith("#") || eq < 1) continue;
-          values.putIfAbsent(trimmed.substring(0, eq).trim(), trimmed.substring(eq + 1).trim());
+          values.putIfAbsent(
+              trimmed.substring(0, eq).trim(), value(trimmed.substring(eq + 1).trim()));
         }
       } catch (IOException e) {
         throw new IllegalStateException("Cannot read " + candidate.toAbsolutePath(), e);
       }
     }
     return values;
+  }
+
+  private static String value(String raw) {
+    if (raw.length() >= 2
+        && (raw.charAt(0) == '"' || raw.charAt(0) == '\'')
+        && raw.charAt(raw.length() - 1) == raw.charAt(0)) {
+      return raw.substring(1, raw.length() - 1);
+    }
+    int comment = raw.indexOf(" #");
+    return comment < 0 ? raw : raw.substring(0, comment).trim();
   }
 }

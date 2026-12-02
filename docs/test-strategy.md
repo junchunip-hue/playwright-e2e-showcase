@@ -48,7 +48,8 @@ latency under concurrent users is N4.
   The shared demo account is used only for successful logins
   ([ADR 0007](decisions/0007-throwaway-accounts-for-negative-logins.md)).
 - Every shared scenario starts signed out in both languages (`@logged-out`) and signs in inside the test when it needs
-  to. The signed-in state saved once by `tests/auth.setup.ts` (`storageState`) is the agents' seed's starting point.
+  to. The signed-in state saved once by `tests/auth.setup.ts` (`storageState`) is the starting point of the signed-in
+  N2 checks and of the agents' seed.
 - The public demo is shared: catalogue counts change, and other users' data appears (e.g. new brands in the
   filter list). Tests do not depend on exact counts, and local visual baselines are personal for that reason.
 

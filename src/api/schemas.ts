@@ -146,7 +146,6 @@ export const FavoriteSchema = z.object({
   product: z.object({ id: ulid, name: z.string().min(1), price: z.number() }),
 });
 export const FavoriteListSchema = z.array(FavoriteSchema);
-export const FavoriteCreatedSchema = FavoriteSchema.omit({ product: true });
 
 /**
  * GET /invoices/{number}/download-pdf-status. A background job writes the PDF after the order: INITIATED →

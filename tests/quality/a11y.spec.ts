@@ -9,8 +9,7 @@ test.describe('Accessibility (anonymous visitor)', { tag: [Tag.a11y, Tag.regress
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test('N2: catalogue page', async ({ homePage, makeAxeBuilder }, testInfo) => {
-    await homePage.open();
-    await expect(homePage.ui.productNames.first()).toBeVisible();
+    await homePage.openComplete();
     await expectNoNewViolations(makeAxeBuilder, testInfo, 'home');
   });
 
