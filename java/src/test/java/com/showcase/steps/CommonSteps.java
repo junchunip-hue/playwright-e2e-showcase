@@ -12,8 +12,8 @@ import io.cucumber.java.en.When;
 import java.util.regex.Pattern;
 
 /**
- * Steps layer: Gherkin sentences bound to page methods. Steps used by more than one feature live
- * here. TypeScript twin: src/steps/common.steps.ts. Wording and placement rules:
+ * Steps layer: Gherkin sentences bound to page methods. The starting points that belong to no one
+ * area live here. TypeScript twin: src/steps/common.steps.ts. Wording and placement rules:
  * docs/coding-rules.md#gherkin-steps; every step: docs/steps.md.
  */
 public class CommonSteps {

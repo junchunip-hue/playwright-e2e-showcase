@@ -91,8 +91,9 @@ export function suiteGrepInvert(suite: Suite, extra: readonly TagValue[] = []): 
 }
 
 export function resolveSuite(name: string | undefined): Suite {
-  // No suite (e.g. `npm test`): everything but the failure control, which fails on purpose.
-  if (!name) return { exclude: [Tag.control] };
+  // No suite (e.g. `npm test`): everything but the agents' seed (not a test case) and the failure control, which fails
+  // on purpose.
+  if (!name) return { exclude: [Tag.seed, Tag.control] };
   if (!(name in SUITES)) {
     throw new Error(`Unknown SUITE "${name}". Known suites: ${Object.keys(SUITES).join(', ')}`);
   }

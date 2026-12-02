@@ -230,7 +230,7 @@ jobs:
   # together by the summary job, which has both languages' results. Requires Settings → Pages → Source: "GitHub Actions".
   deploy-report:
     name: publish report
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.summary.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.summary.result == 'success' && needs.summary.outputs.history == 'success' }}
     needs: [summary]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -315,6 +315,8 @@ jobs:
     if: ${{ !cancelled() }}
     needs: [regression, performance, merge-reports, regression-java]
     runs-on: ubuntu-latest
+    outputs:
+      history: ${{ steps.history.outcome }} # publish only with the full history (see "Update the nightly history")
     timeout-minutes: 10 # includes npm ci for the planned-test list
     permissions:
       contents: read
@@ -430,8 +432,11 @@ jobs:
         run: cp badge.json site/badge.json
 
       # history.json and streak.json ("clean nightlies in a row", roadmap §5) live on Pages: read the last ones back,
-      # add this run. Before the first publish, scripts/nightly-history-seed.json holds the earlier runs.
+      # add this run. Before the first publish (Pages answers 404), scripts/nightly-history-seed.json holds the earlier
+      # runs. Any other failure to read it (an outage, a broken file) fails this step, and the site is then not
+      # published: publishing would replace up to 90 nightlies with the seed. Tonight's reports stay run artifacts.
       - name: Update the nightly history
+        id: history
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
         continue-on-error: true
         env:
@@ -441,7 +446,15 @@ jobs:
           SHA: ${{ github.sha }}
           SUMMARY_JSON: summary.json # the run's counts, for the KPIs
         run: |
-          curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/history.json" -o previous-history.json             || echo "No published history yet: starting from the seed"
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/history.json"
+          code=$(curl -sSL --retry 4 --retry-connrefused --retry-delay 5 --max-time 30 -o previous-history.json -w '%{http_code}' "$url" || true)
+          if [ "$code" = 404 ]; then
+            echo "No published history yet: starting from the seed"
+            rm -f previous-history.json
+          elif [ "$code" != 200 ]; then
+            echo "::error title=Nightly history::Could not read the published history.json (HTTP ${code:-none}). The site is not published tonight, so the history is not replaced by the seed."
+            exit 1
+          fi
           node scripts/nightly-history.mjs previous-history.json scripts/nightly-history-seed.json site
 
       # The run's results in Xray's JSON import format, one Test Execution per language (scripts/export-xray.mjs,
@@ -512,7 +525,7 @@ jobs:
         run: cp -r java-report site/java
 
       - name: Upload GitHub Pages artifact
-        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && steps.history.outcome == 'success' }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/

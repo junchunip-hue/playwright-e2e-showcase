@@ -89,9 +89,11 @@ That keeps them apart from the UI steps for the same thing.
 different actions into one sentence.
 
 **Where a step's code lives:**
-- A step used by **one feature** lives in that feature's steps file: `src/steps/<feature>.steps.ts` and
-  `java/.../steps/<Feature>Steps.java` (`src/steps/api/` and `steps/api/` for API features).
-- A step used by **more than one feature** lives in `src/steps/common.steps.ts` and `CommonSteps.java`.
+- A step lives in the steps file of the area it acts in: `src/steps/<area>.steps.ts` and
+  `java/.../steps/<Area>Steps.java` (`src/steps/api/` and `steps/api/` for API steps). It stays there when other
+  features reuse it: the checkout steps serve four journeys, and the failure control C2 reuses a search step.
+- `src/steps/common.steps.ts` and `CommonSteps.java` hold only the starting points that belong to no one area: a fresh
+  customer, an in-stock product, signing in, opening and searching the catalogue.
 - Each steps file starts with a comment naming its feature and its twin in the other language.
 
 **After adding or changing a step:** run `npm run steps`. It rewrites `docs/steps.md`, and `npm run check:steps`

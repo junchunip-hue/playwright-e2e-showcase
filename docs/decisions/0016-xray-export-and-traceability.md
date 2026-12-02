@@ -27,6 +27,6 @@ nothing a reviewer could check.
 **Consequences:**
 - Connecting a real Xray is one authenticated `POST` of each file to Xray's import endpoint; nothing in the suite
   changes. The project key, the test plan and the requirement keys are options of the export.
-- A requirement without tests (R7) shows as not covered instead of disappearing, and a test outside every requirement
+- A requirement without tests (R8) shows as not covered instead of disappearing, and a test outside every requirement
   is listed below the matrix (contracts and the non-functional checks apply to all requirements).
 - The format was checked against Xray's published JSON schema, not against a running Xray.

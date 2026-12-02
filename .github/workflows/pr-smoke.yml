@@ -196,8 +196,10 @@ jobs:
 
       # Green check for Passed and for Passed with flaky (the description names the flaky tests), red cross for Failed.
       # Shown next to the commit and in the PR checks: the Actions run list itself only has the run's own icon.
+      # A PR from a fork gets a read-only token (as in pr-impact.yml): its verdict stays in the run's summary, and a
+      # maintainer re-runs the gate from a branch of this repository before merging.
       - name: Report the verdict on the commit
-        if: ${{ steps.summary.outputs.state != '' }}
+        if: ${{ steps.summary.outputs.state != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
