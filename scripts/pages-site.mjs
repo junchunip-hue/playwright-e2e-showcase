@@ -450,7 +450,7 @@ ${[...s.rows]
   )
   .join('\n')}
 </table></div>
-<p class="muted">Every A, U and S ID runs in both languages; N IDs (visual, accessibility, architecture, API performance) are TypeScript-only.
+<p class="muted">Every A, U and S ID runs in both languages; N IDs (visual, accessibility, architecture, API performance, API security) are TypeScript-only.
 TypeScript runs U and S IDs once per browser (Chromium, Firefox, WebKit), A and N IDs once. U6 is also S1, the first journey.${control.length ? ` The failure controls (${esc(controlIds)}) are not in this table: they are shown above, not counted.` : ''}</p>`);
 
   sections.push(traceability(s));
