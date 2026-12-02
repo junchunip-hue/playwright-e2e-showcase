@@ -84,7 +84,15 @@ h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid 
 .lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .lane{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-direction:column}
 .lane>div:last-of-type{margin-bottom:10px}.lane .button{margin-top:auto;align-self:flex-start}.lane h3{margin:0 0 6px;font-size:16px}
-.big{font-size:28px;font-weight:600}.button{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);text-decoration:none;background:var(--bg)}
+.big{font-size:28px;font-weight:600}
+.button{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 16px;border-radius:8px;
+  border:1.5px solid var(--link);color:var(--link);background:var(--bg);background:color-mix(in srgb,var(--link) 7%,var(--bg));
+  font-weight:600;font-size:14.5px;letter-spacing:.01em;text-decoration:none;box-shadow:0 1px 2px rgba(31,35,40,.08);
+  transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.button span{transition:transform .15s ease}
+.button:hover{background:var(--link);color:var(--bg);box-shadow:0 3px 10px rgba(9,105,218,.25)}.button:hover span{transform:translateX(3px)}
+.button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.button,.button span{transition:none}}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}.scroll{overflow-x:auto}code{font:12.5px ${CODE_FONT};font-variant-ligatures:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 10px}
@@ -201,7 +209,7 @@ function traceability(s) {
 <div class="scroll"><table><tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Tests</th><th>Status</th></tr>
 ${rows.join('\n')}
 </table></div>
-<p class="muted">Not tied to one requirement, they apply to all: ${untraced.sort(byPlanOrder).map(esc).join(', ') || 'none'} (contracts, visual, accessibility, architecture).</p>`;
+<p class="muted">Not tied to one requirement, they apply to all: ${untraced.sort(byPlanOrder).map(esc).join(', ') || 'none'} (contracts, visual, accessibility, architecture, API security).</p>`;
 }
 
 /** The four quality KPIs (ADR 0018): a row of tiles, the charts behind them, and how each is measured. */
@@ -397,13 +405,13 @@ ${s.rerunNote ? `${esc(s.rerunNote)}<br>` : ''}${controlNote ? `${controlNote.sl
 
   sections.push(`<div class="lanes">
 <div class="lane"><h3>TypeScript</h3><div class="big">${total(ts.runs)}</div>
-<div class="muted">${tsTests} test runs: API, performance and architecture checks, and browser tests on Chromium, Firefox and WebKit${tsSetup ? ` + ${plural(tsSetup, 'sign-in setup')} (one per shard with browser tests)` : ''}</div><div>${esc(runCounts(ts.runs))}</div>
+<div class="muted">${tsTests} test runs: API, performance, security and architecture checks, and browser tests on Chromium, Firefox and WebKit${tsSetup ? ` + ${plural(tsSetup, 'sign-in setup')} (one per shard with browser tests)` : ''}</div><div>${esc(runCounts(ts.runs))}</div>
 ${tsControl ? `<div class="muted">The report also lists the failure controls as ${tsControl} failed (${total(ts.runs) + tsControl} tests in all): on purpose, not counted.</div>` : ''}
-<a class="button" href="typescript/">Open the TypeScript report →</a></div>
+<a class="button" href="typescript/">Open the TypeScript report <span aria-hidden="true">→</span></a></div>
 <div class="lane"><h3>Java</h3><div class="big">${total(jv.runs)}</div>
 <div class="muted">test cases of the same feature files (Cucumber-JVM, Chromium)</div><div>${esc(runCounts(jv.runs))}</div>
 ${javaControl ? `<div class="muted">The report also lists the failure controls as ${javaControl} failed (${total(jv.runs) + javaControl} tests in all): on purpose, not counted.</div>` : ''}
-<a class="button" href="java/">Open the Java report →</a></div>
+<a class="button" href="java/">Open the Java report <span aria-hidden="true">→</span></a></div>
 </div>
 <p class="muted">The README's "nightly tests" badge shows ${badgeTotal} passed: TypeScript and Java together.</p>
 ${controlHtml}`);
