@@ -1,6 +1,7 @@
 package com.showcase.steps.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -217,6 +218,7 @@ public class ProductsApiSteps {
     assertEquals(newProduct.get("name"), product.get("name").getAsString());
     assertEquals((double) newProduct.get("price"), product.get("price").getAsDouble(), 0.001);
     assertTrue(product.get("in_stock").getAsBoolean(), "in_stock");
+    assertFalse(product.get("is_rental").getAsBoolean(), "is_rental");
     assertEquals(
         newProduct.get("brand_id"), product.getAsJsonObject("brand").get("id").getAsString());
     assertEquals(

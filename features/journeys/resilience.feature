@@ -1,6 +1,7 @@
 # Shared by both suites: TypeScript (playwright-bdd, src/steps/) and Java (Cucumber-JVM, com.showcase.steps).
 # Network mocking: the browser's request is held back or answered with a 500 before it reaches Toolshop, and
 # released again to show recovery (pages: network.page.ts / NetworkPage.java).
+@logged-out
 Feature: Resilience
   What a customer sees when the backend is slow or fails. Pinned behaviour: the app has no error state. A failed
   catalogue leaves the page blank, and a failed search shows "no results" (findings in docs/test-plan.md). These

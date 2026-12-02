@@ -1,4 +1,5 @@
 # Shared by both suites: TypeScript (playwright-bdd, src/steps/) and Java (Cucumber-JVM, com.showcase.steps).
+@logged-out
 Feature: Product search
   Searching the catalogue by name, on the landing page.
 

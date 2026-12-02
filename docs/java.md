@@ -30,6 +30,7 @@ the build only checks it and fails on an unformatted file ([coding rules](coding
 | Layer | TypeScript | Java |
 |---|---|---|
 | Features (shared Gherkin, ADR 0012) | `features/**/*.feature`, run by playwright-bdd | the same files, run by `RunCucumberTest` (Cucumber-JVM) |
+| Parallel runs | `fullyParallel`, workers | scenarios on two threads (`junit-platform.properties`, Cucumber's own keys), one Playwright and Chromium per thread |
 | Steps (Gherkin bindings) | `src/steps/*.steps.ts`, `src/steps/api/` | `steps/*Steps.java`, `steps/api/` (+ `PlaywrightContext`, `ScenarioContext`, `Hooks`) |
 | Pages (what a user does) | `src/pages/*.page.ts` | `pages/*Page.java` |
 | Modules (locators only) | `src/modules/*.module.ts` | `modules/*Module.java` |
@@ -89,13 +90,15 @@ repository, not a scenario.
   `@playwright/test` (Java patch releases can lag behind Node). An architecture test keeps the two minors equal.
 
 **Debugging a Java failure:** a scenario that uses a page records a Playwright trace (the browser opens on its first
-page use, so API-only scenarios record none) and keeps it only on failure
-(`target/playwright/`); CI uploads it as `junit-reports-traces` (PR) or `junit-reports-nightly-traces`, next to the
-Surefire XML, also when the test passed on a rerun (the trace is the failed attempt's). Open it with `npx playwright show-trace <file>.zip`.
+page use, so API-only scenarios record none) and keeps it only for a failed attempt
+(`target/playwright/<scenario>/trace-<attempt>.zip`); CI uploads them as `junit-reports-traces` (PR) or
+`junit-reports-nightly-traces`, next to the Surefire XML, also when the test passed on a rerun, and the Java report
+attaches each trace to its attempt, so a flaky scenario shows the trace of the attempt that failed. Open it with `npx playwright show-trace <file>.zip`.
 
 **Known differences in the report:** the browser opens in the step that first needs it ("Launch browser", "Create
 context", "Create page" show there; in TypeScript under "Before Hooks"), assertions keep their Java names, and the
 trace viewer lists Playwright calls without the Gherkin steps around them.
 
-**Known difference:** TypeScript logs in once for single-page tests (`setup` project + `storageState`); Java signs in
-inside the test. Journeys use fresh customers in both.
+Every shared scenario starts signed out in both languages (`@logged-out`) and signs in inside the test when it needs
+to; journeys use fresh customers in both. The signed-in session that TypeScript saves once (`setup` project +
+`storageState`) is the starting state of the agents' seed (`tests/ui/seed.spec.ts`), not of a shared scenario.

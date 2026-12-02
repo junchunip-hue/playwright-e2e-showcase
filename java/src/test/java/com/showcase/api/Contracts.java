@@ -232,6 +232,26 @@ public final class Contracts {
     return c.problems;
   }
 
+  /** POST /payment/check, accepted (TS: PaymentCheckSchema). */
+  public static List<String> paymentCheck(JsonObject b) {
+    Check c = new Check();
+    c.literal(b, "message", "Payment was successful");
+    return c.problems;
+  }
+
+  /**
+   * Laravel's standard 422 body, used by POST /payment/check: a summary plus field → messages (TS:
+   * LaravelValidationErrorSchema).
+   */
+  public static List<String> laravelValidationError(JsonObject b) {
+    Check c = new Check();
+    c.string(b, "message", 1);
+    JsonElement errors = b.get("errors");
+    if (errors == null || !errors.isJsonObject()) c.problem("errors", "expected an object", errors);
+    else validationErrors(errors.getAsJsonObject()).forEach(p -> c.problems.add("errors." + p));
+    return c.problems;
+  }
+
   private static void product(Check c, JsonObject p, String prefix, boolean withSlug) {
     Check at = c.at(prefix);
     at.matches(p, "id", ULID, "expected a ULID");
@@ -324,14 +344,18 @@ public final class Contracts {
     void exactLength(JsonObject o, String f, int length) {
       string(o, f, length);
       JsonElement v = o.get(f);
-      if (v != null && v.isJsonPrimitive() && v.getAsString().length() > length)
-        problem(f, "expected " + length + " characters", v);
+      if (v != null
+          && v.isJsonPrimitive()
+          && v.getAsJsonPrimitive().isString()
+          && v.getAsString().length() > length) problem(f, "expected " + length + " characters", v);
     }
 
     void literal(JsonObject o, String f, String expected) {
       JsonElement v = o.get(f);
-      if (v == null || !v.isJsonPrimitive() || !expected.equals(v.getAsString()))
-        problem(f, "expected \"" + expected + "\"", v);
+      if (v == null
+          || !v.isJsonPrimitive()
+          || !v.getAsJsonPrimitive().isString()
+          || !expected.equals(v.getAsString())) problem(f, "expected \"" + expected + "\"", v);
     }
 
     void matches(JsonObject o, String f, Pattern pattern, String message) {

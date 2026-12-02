@@ -109,11 +109,7 @@ public class ResilienceSteps {
    */
   @Then("the catalogue request got the server error")
   public void theCatalogueRequestGotTheServerError() {
-    long deadline = System.currentTimeMillis() + 5_000;
-    while (network().catalogueFailures.get() == 0 && System.currentTimeMillis() < deadline) {
-      playwright.page().waitForTimeout(100);
-    }
-    assertTrue(network().catalogueFailures.get() > 0, "catalogue requests answered with 500");
+    assertTrue(network().waitForCatalogueFailure(5_000), "catalogue requests answered with 500");
   }
 
   @Then("the first product shown has {string} in its name")
