@@ -416,14 +416,9 @@ public final class ApiClient implements AutoCloseable {
         json(Map.of("payment_method", payment.method(), "payment_details", payment.details())));
   }
 
-  /** Succeeds only for "Payment was successful". */
+  /** Succeeds only for "Payment was successful" (TS: payments.check → PaymentCheckSchema). */
   public void checkPayment(Payment payment) {
-    APIResponse res = paymentCheckRequest(payment);
-    ensureOk(res, "POST /payment/check");
-    String message = GSON.fromJson(res.text(), JsonObject.class).get("message").getAsString();
-    if (!"Payment was successful".equals(message)) {
-      throw new IllegalStateException("POST /payment/check: unexpected message " + message);
-    }
+    parse(paymentCheckRequest(payment), "POST /payment/check", Contracts::paymentCheck);
   }
 
   /**
@@ -431,9 +426,9 @@ public final class ApiClient implements AutoCloseable {
    * body).
    */
   public List<String> paymentRejectedFields(APIResponse res) {
-    JsonObject errors = GSON.fromJson(res.text(), JsonObject.class).getAsJsonObject("errors");
-    Contracts.require("POST /payment/check error body", Contracts.validationErrors(errors));
-    return errors.keySet().stream().sorted().toList();
+    JsonObject body = GSON.fromJson(res.text(), JsonObject.class);
+    Contracts.require("POST /payment/check error body", Contracts.laravelValidationError(body));
+    return body.getAsJsonObject("errors").keySet().stream().sorted().toList();
   }
 
   // --- plumbing (TS: src/api/http.ts) ---

@@ -15,7 +15,8 @@
 //     their target, duration, error and the line of Java code, which opens as a code snippet, as in TypeScript;
 //   - an error with the line of Java code it came from and the code around it;
 //   - the screenshot taken at the failed step (steps/Hooks.java, @AfterStep) attached to that step, like TypeScript;
-//   - the Playwright trace of a failed scenario (java/target/playwright/<scenario>/trace.zip) as its trace attachment.
+//   - the Playwright trace of each failed attempt (java/target/playwright/<scenario>/trace-<attempt>.zip) as that
+//     attempt's trace attachment, so a flaky scenario keeps the trace of the attempt that failed.
 //
 // Usage: node scripts/java-report.mjs <blob-out-dir> <surefire-dir>... [--traces <dir>]
 //   then: npx playwright merge-reports --reporter html <blob-out-dir>
@@ -343,11 +344,11 @@ for (const sc of scenarios.values()) {
 
     const status = statusOf(a.status);
     const last = retry === sc.attempts.length - 1;
-    if (last && status === 'failed') {
-      anyFailed = true;
+    if (status === 'failed') {
+      if (last) anyFailed = true;
       const slug = sc.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       // API scenarios use no page (TypeScript keeps no trace for them either): only browser scenarios get one.
-      const trace = tracesDir && projectOf(sc.uri) === 'chromium' && join(tracesDir, slug, 'trace.zip');
+      const trace = tracesDir && projectOf(sc.uri) === 'chromium' && join(tracesDir, slug, `trace-${retry}.zip`);
       if (trace && existsSync(trace)) {
         const name = `resources/${id(trace)}.zip`;
         resources.push([trace, name]);

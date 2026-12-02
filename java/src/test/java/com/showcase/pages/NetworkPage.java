@@ -3,6 +3,7 @@ package com.showcase.pages;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.TimeoutError;
 import java.net.URI;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
@@ -46,11 +47,10 @@ public class NetworkPage {
                   .setStatus(response.status())
                   .setHeaders(response.headers())
                   .setBodyBytes(response.body());
-          try {
-            Thread.sleep(millis);
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-          }
+          // The latency under test, not a wait for a condition (TS: setTimeout in the handler).
+          // Unlike Thread.sleep, waitForTimeout keeps Playwright's message loop running on this
+          // thread, so the page's other requests and events are handled while this one is held.
+          page.waitForTimeout(millis);
           delayed.incrementAndGet();
           route.fulfill(answer);
         });
@@ -63,6 +63,21 @@ public class NetworkPage {
           catalogueFailures.incrementAndGet();
           route.fulfill(serverError());
         });
+  }
+
+  /**
+   * Waits until a mocked 500 has reached the app, so "no products" is checked after the failure
+   * (TS: expect.poll on catalogueFailures). False if none arrived within the timeout.
+   */
+  public boolean waitForCatalogueFailure(double timeoutMs) {
+    try {
+      page.waitForCondition(
+          () -> catalogueFailures.get() > 0,
+          new Page.WaitForConditionOptions().setTimeout(timeoutMs));
+    } catch (TimeoutError e) {
+      // reported by the step's assertion
+    }
+    return catalogueFailures.get() > 0;
   }
 
   public void restoreCatalogue() {

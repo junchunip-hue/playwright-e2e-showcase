@@ -95,8 +95,13 @@ export const InvoiceSchema = z.object({
 
 export const InvoicePageSchema = paginated(InvoiceSchema);
 
-/** Rejected request (422 validation, 409 conflict): field name → messages, e.g. { password: ["..."] }. */
-export const ValidationErrorsSchema = z.record(z.string(), z.array(z.string().min(1)).min(1));
+/**
+ * Rejected request (422 validation, 409 conflict): field name → messages, e.g. { password: ["..."] }. At least one
+ * field: a rejection that names nothing breaks the contract (as in Java: Contracts.validationErrors).
+ */
+export const ValidationErrorsSchema = z
+  .record(z.string(), z.array(z.string().min(1)).min(1))
+  .refine((errors) => Object.keys(errors).length > 0, { message: 'expected at least one field' });
 
 export type ValidationErrors = z.infer<typeof ValidationErrorsSchema>;
 

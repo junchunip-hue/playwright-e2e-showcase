@@ -47,7 +47,8 @@ latency under concurrent users is N4.
 - Each test that needs an account registers its own customer through the API (`src/data/customers.ts`).
   The shared demo account is used only for successful logins
   ([ADR 0007](decisions/0007-throwaway-accounts-for-negative-logins.md)).
-- Logged-in state for single-page UI tests is created once (`tests/auth.setup.ts`) and reused via `storageState`.
+- Every shared scenario starts signed out in both languages (`@logged-out`) and signs in inside the test when it needs
+  to. The signed-in state saved once by `tests/auth.setup.ts` (`storageState`) is the agents' seed's starting point.
 - The public demo is shared: catalogue counts change, and other users' data appears (e.g. new brands in the
   filter list). Tests do not depend on exact counts, and local visual baselines are personal for that reason.
 

@@ -4,6 +4,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static com.showcase.steps.ScenarioContext.need;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.microsoft.playwright.APIResponse;
 import com.showcase.api.ApiClient;
 import com.showcase.api.ApiClient.Invoice;
 import com.showcase.data.Customers;
@@ -113,10 +114,9 @@ public class CheckoutSteps {
   public void thePaymentApiRejectsThoseDetails() {
     InvalidCard card = need(ctx.invalidCard, "When I enter the payment details of a \"...\"");
     ApiClient api = playwright.api();
-    assertEquals(422, api.paymentCheckRequest(card.payment()).status());
-    assertEquals(
-        List.of("payment_details." + card.field()),
-        api.paymentRejectedFields(api.paymentCheckRequest(card.payment())));
+    APIResponse res = api.paymentCheckRequest(card.payment());
+    assertEquals(422, res.status());
+    assertEquals(List.of("payment_details." + card.field()), api.paymentRejectedFields(res));
   }
 
   @Then("that customer has no invoices")

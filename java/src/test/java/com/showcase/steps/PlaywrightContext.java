@@ -8,6 +8,7 @@ import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.Tracing;
 import com.showcase.api.ApiClient;
 import com.showcase.config.Env;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -66,13 +67,16 @@ public class PlaywrightContext {
   }
 
   /**
-   * Keeps the trace only for a failed scenario (open it with `show-trace`), like TypeScript's trace
-   * on failure.
+   * Keeps the trace only for a failed attempt (open it with `show-trace`), like TypeScript's trace
+   * on failure: trace-0.zip for the first attempt, trace-1.zip for the first rerun, and so on. CI
+   * reruns only a failed scenario, so the traces already kept count the attempts before this one; a
+   * flaky scenario keeps the trace of the attempt that failed (scripts/java-report.mjs attaches
+   * each to its attempt).
    */
   void close(boolean failed, String scenarioName) {
     if (context != null) {
       Tracing.StopOptions stop = new Tracing.StopOptions();
-      if (failed) stop.setPath(Path.of("target", "playwright", slug(scenarioName), "trace.zip"));
+      if (failed) stop.setPath(nextTrace(Path.of("target", "playwright", slug(scenarioName))));
       context.tracing().stop(stop);
       context.close();
     }
@@ -111,6 +115,12 @@ public class PlaywrightContext {
   public String adminToken() {
     if (adminToken == null) adminToken = api().login(Env.ADMIN_EMAIL, Env.ADMIN_PASSWORD);
     return adminToken;
+  }
+
+  private static Path nextTrace(Path dir) {
+    int attempt = 0;
+    while (Files.exists(dir.resolve("trace-" + attempt + ".zip"))) attempt++;
+    return dir.resolve("trace-" + attempt + ".zip");
   }
 
   private static String slug(String name) {
