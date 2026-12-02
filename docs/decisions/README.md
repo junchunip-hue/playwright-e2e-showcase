@@ -23,3 +23,5 @@ New decisions get the next number; a reversed decision is marked "Superseded" an
 | [0016](0016-xray-export-and-traceability.md) | Results leave the pipeline in Xray's import format, every night, and the results page traces them to requirements |
 | [0017](0017-portable-stack-and-aws-reference.md) | The PR gate runs on any Docker host with one command (`npm run stack`); AWS is a documented reference architecture |
 | [0018](0018-quality-kpis-from-pipeline-data.md) | Four quality KPIs (PR feedback loop, flake rate, defect detection, cross-language drift), computed every night from the pipeline's own data |
+| [0019](0019-release-gate-and-attestation.md) | Every nightly decides GO or NO-GO under a written policy (`release-gate.json`) and attests the decision with its evidence |
+| [0020](0020-api-security-hygiene.md) | API security hygiene is checked every night (N5); what does not hold is a finding in the test plan, not a known issue |

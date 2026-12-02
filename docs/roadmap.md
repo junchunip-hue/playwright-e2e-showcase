@@ -164,7 +164,7 @@ Nothing is in progress. Four kinds of work remain, in this order.
 
 ### Candidates (not in the plan yet)
 Features of the pinned Toolshop that no test touches, and the technique each would add to the demo. None has an ID
-yet: one gets the next free ID (A12, S8, N5, …) when it is chosen ([numbering](test-plan.md#how-ids-work)).
+yet: one gets the next free ID (A12, S8, N6, …) when it is chosen ([numbering](test-plan.md#how-ids-work)).
 Ranked by what they add to a 3-minute demo against what they cost.
 
 | Rank | Candidate | Technique it adds | Layer | Cost, risk |

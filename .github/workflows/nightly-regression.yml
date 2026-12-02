@@ -422,6 +422,41 @@ jobs:
           -f state="$STATE" -f description="$DESCRIPTION" -f context="test verdict / nightly"
           -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
+      # The release gate (ADR 0019): GO or NO-GO for the tested commit against release-gate.json, written to
+      # release-attestation.json with the commit, the pinned Toolshop, the policy's hash and the SHA-256 of every result
+      # file it judged. A NO-GO is a decision, not a broken job: it gets its own commit status and is published.
+      - name: Decide the release gate
+        id: gate
+        continue-on-error: true
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: >-
+          node scripts/release-gate.mjs summary.json --out release-attestation.json
+          --evidence summary.json --evidence results/ts/ts-results.json --evidence results/java
+
+      - name: Report the release decision on the commit
+        if: ${{ steps.gate.outputs.decision != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DECISION: ${{ steps.gate.outputs.decision }}
+          DESCRIPTION: ${{ steps.gate.outputs.description }}
+        run: |
+          state=failure
+          if [ "$DECISION" = GO ]; then state=success; fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state="$state" -f description="$DESCRIPTION" -f context="release gate / nightly" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Upload the release attestation
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-attestation
+          path: release-attestation.json
+          if-no-files-found: ignore
+          retention-days: 90
+
       # GitHub Pages: a landing page for both languages (built below), the merged TypeScript report under typescript/,
       # the Java results under java/, and badge.json for the README badge (shields.io endpoint).
       - name: Download HTML report for GitHub Pages
@@ -433,7 +468,9 @@ jobs:
 
       - name: Add the badge to the site
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
-        run: cp badge.json site/badge.json
+        run: |
+          cp badge.json site/badge.json
+          if [ -f release-attestation.json ]; then cp release-attestation.json site/release-attestation.json; fi
 
       # history.json and streak.json ("clean nightlies in a row", roadmap §5) live on Pages: read the last ones back,
       # add this run. Before the first publish (Pages answers 404), scripts/nightly-history-seed.json holds the earlier

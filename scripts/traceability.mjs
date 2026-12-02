@@ -41,6 +41,12 @@ export function readRequirements(root = process.cwd()) {
   return requirements(readFileSync(join(root, 'docs', 'test-strategy.md'), 'utf8'));
 }
 
+/** Test-plan aliases (docs/test-plan.md, "How IDs work"): one test, two IDs. U6 is the first journey, S1. */
+export const ALIASES = { U6: 'S1' };
+
+/** A requirement's test IDs as the results name them: "U6 (S1)" is one test, counted once under U6. */
+export const resultIds = (req) => req.tests.filter((t) => !req.tests.some((k) => ALIASES[k] === t));
+
 /** Requirement IDs per test ID, e.g. { U6: ['R3'], A9: ['R3'] }. */
 export function requirementsByTest(reqs) {
   const map = {};

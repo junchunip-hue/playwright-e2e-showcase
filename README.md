@@ -13,12 +13,12 @@ Gherkin feature**, and run by two suites: **Playwright + TypeScript** (playwrigh
 (Cucumber-JVM on JUnit 5). It targets the open-source [Toolshop](https://practicesoftwaretesting.com) demo shop.
 
 **At a glance:** 34 feature scenarios (41 test cases with Scenario Outline examples, plus the failure controls C1 and C2)
-run in both languages · 78 TypeScript test cases including quality, architecture and API performance checks: 116 runs
-a night (114 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
+run in both languages · 87 TypeScript test cases including quality, architecture, API performance and API security
+checks: 125 runs a night (123 test runs, browser tests on Chromium, Firefox and WebKit, + 2 sign-in setups, one per shard with browser
 tests) · one verdict per run: ✅ passed, ⚠️ passed with flaky (or only on a rerun), ❌ failed.
 
-The "nightly tests" badge above is the latest nightly's count of runs in both languages (116 TypeScript, including the
-sign-in setups, + 41 Java = 157), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
+The "nightly tests" badge above is the latest nightly's count of runs in both languages (125 TypeScript, including the
+sign-in setups, + 41 Java = 166), coloured like its verdict. On top of that run the failure controls C1 (API) and C2 (UI),
 which fail on purpose and are never counted: the TypeScript and the Java report each list them as their failed tests,
 and the results page shows them right below the two lanes. The "nightly tests" and "clean nightlies" badges open the
 nightly's results page: the verdict, the quality KPIs, the count split by language with the TypeScript report and the
@@ -114,7 +114,18 @@ API scenarios read the same way; the API client stands in for the page
   and N4 fails when p95 latency or the error rate exceeds [`performance/budget.json`](performance/budget.json); k6
   runs the same load from the same budget ([`api-latency.spec.ts`](tests/performance/api-latency.spec.ts),
   [`catalogue.k6.js`](performance/catalogue.k6.js), [ADR 0015](docs/decisions/0015-api-performance-gate.md)).
+- API security hygiene (N5): error bodies reveal no internals, sign-in does not tell which accounts exist, tokens are
+  signed, short-lived and revoked on sign-out, forged tokens and credentialed cross-site requests are refused
+  ([`api-security.spec.ts`](tests/security/api-security.spec.ts)). What Toolshop gets wrong (account enumeration through
+  registration and password reset, among others) is a [finding](docs/test-plan.md#findings), not a green test with an
+  exception ([ADR 0020](docs/decisions/0020-api-security-hygiene.md)).
 - The full suite runs nightly on Chromium, Firefox and WebKit.
+- **Release gate:** every nightly then decides GO or NO-GO for its commit under a written policy,
+  [`release-gate.json`](release-gate.json): a clean verdict (a flaky night is NO-GO), every test of a P1/P2 requirement
+  passed in both languages, N1–N5 passed. The decision is a commit status and
+  [`release-attestation.json`](https://junchunip-hue.github.io/playwright-e2e-showcase/release-attestation.json): the
+  checks, the tested commit, the pinned Toolshop, the policy's hash and the SHA-256 of every result file it judged
+  ([ADR 0019](docs/decisions/0019-release-gate-and-attestation.md)).
 
 **4. A pipeline that guards itself**
 - Tags and suites live in one registry ([`src/tags.ts`](src/tags.ts)); Gherkin tags are the tiers, and every scenario
@@ -200,7 +211,8 @@ the TypeScript lane did. That run itself still said "Passed": it exposed the bug
 | Journeys | U6 (S1), S2–S6 | First purchase, every payment method, admin → customer → admin, guest checkout, returning customer with invoice download, slow or failing backend (network mocking) | [`features/journeys`](features/journeys/), TS + Java |
 | Quality | N1, N2 | Visual regression, accessibility (WCAG 2.1 AA) | [`tests/quality`](tests/quality/), TS |
 | Performance | N4 | Catalogue API under 20 concurrent users: p95 latency and error rate within budget; k6 on the same budget | [`tests/performance`](tests/performance/), [`performance`](performance/), TS |
-| Architecture | N3 | Pipeline cannot loop or hang (bounded, cached browser installs), layer rules, no dependency cycle (TS imports, Java classes), TS/Java parity, equal CI retries, same Playwright minor | [`tests/architecture`](tests/architecture/), TS |
+| Security | N5 | API hygiene: errors reveal no internals, sign-in does not reveal accounts, tokens are signed, short-lived and revoked on sign-out, forged tokens and credentialed cross-site requests are refused | [`tests/security`](tests/security/), TS |
+| Architecture | N3 | Pipeline cannot loop or hang (bounded, cached browser installs), pinned actions with least-privilege tokens, layer rules, no dependency cycle (TS imports, Java classes), TS/Java parity, equal CI retries, same Playwright minor, a consistent release gate | [`tests/architecture`](tests/architecture/), TS |
 | Control | C1, C2 | Not product tests: fail on purpose every night to show how an API failure (C1) and a UI failure with its screenshot (C2) are reported; never counted | [`features/control`](features/control/), TS + Java |
 
 Full inventory, with where each ID runs: [docs/test-plan.md](docs/test-plan.md#3-test-inventory).
@@ -229,6 +241,7 @@ tests/
   quality/      accessibility and visual regression (N1, N2)
   architecture/ rules about the pipeline and the code itself (N3)
   performance/  the API latency gate (N4)
+  security/     API security hygiene (N5)
   auth.setup.ts the sign-in setup: signs the demo customer in once per shard with browser tests
   ui/           the Playwright Test Agents' seed
   features/     generated from features/ by `npx bddgen` (git-ignored)
@@ -246,6 +259,7 @@ scripts/        suite runner, demo, formatter (format.mjs), step catalogue (step
 docs/           strategy, test plan, coding rules, step catalogue (steps.md), CI, Java, roadmap, decisions (ADRs)
 .github/        workflows (PR smoke, PR impact, nightly, baselines), shared actions, Dependabot, the PR template
 performance/    the N4 latency budget (budget.json) and the k6 script on the same budget
+release-gate.json the nightly's release policy, decided by scripts/release-gate.mjs (ADR 0019)
 .githooks/      pre-push: code style and step checks (installed by npm install)
 docker-compose.yml the pinned Toolshop and both suites' runners (npm run stack, scripts/stack.mjs)
 CONTRIBUTING.md how to add a scenario, step by step
@@ -259,6 +273,7 @@ npm install && npx playwright install && cp .env.example .env
 npm run test:pr             # what the PR gate runs (API + Chromium)
 npm run test:api            # the API features only, no browser
 npm run test:architecture   # pipeline/code rules, no browser
+npm run test:security       # API security hygiene (N5), no browser
 npm run check:tags          # tag counts; fails on unknown tags, missing tier or ID
 npm run format              # code style for both languages (Spotless, Prettier, import order); format:check only checks
 npm run steps               # rebuild docs/steps.md; check:steps fails on a stale catalogue or an unused step

@@ -101,6 +101,9 @@ export default defineConfig({
     // its own job, alone on its Toolshop (ADR 0015).
     { name: 'performance', testDir: './tests/performance', use: { trace: 'off' } },
 
+    // API security hygiene (N5, ADR 0020): requests only, no browser, no trace (as for the api project).
+    { name: 'security', testDir: './tests/security', use: { trace: 'off' } },
+
     // Browser tests: the generated UI and journey features, tests/quality (a11y, visual) and the agents' seed (tests/ui).
     {
       name: 'chromium',
