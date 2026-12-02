@@ -14,13 +14,17 @@ concurrency:
 # which serves a bot challenge to CI runner IPs. The pinned version and URLs live in
 # .github/actions/toolshop-start, shared by every workflow.
 # Two independent jobs, one per language, each against its own Toolshop instance.
+# Least privilege: the token reads the repository and nothing else, unless a job asks for more (its own permissions).
+permissions:
+  contents: read
+
 jobs:
   smoke:
     name: smoke (TypeScript)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Start the build early: images build and the Angular dev server compiles
       # in the background while we install our own dependencies.
@@ -62,7 +66,7 @@ jobs:
 
       - name: Upload HTML report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: playwright-report/
@@ -70,7 +74,7 @@ jobs:
 
       - name: Upload results for the summary
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ts-results
           path: reports/ts-results.json
@@ -81,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Start Toolshop
         uses: ./.github/actions/toolshop-start
@@ -111,7 +115,7 @@ jobs:
 
       - name: Upload JUnit reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-reports
           path: java/target/surefire-reports/
@@ -120,7 +124,7 @@ jobs:
       # Traces exist only for failed attempts (RETAIN_ON_FAILURE), including those of a flaky test, whose job is green.
       - name: Upload Java traces of failed attempts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-reports-traces
           path: java/target/playwright/
@@ -140,18 +144,18 @@ jobs:
       statuses: write # the verdict as a commit status
       checks: read # error annotations of failed jobs
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download TypeScript results
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ts-results
           path: results/ts
 
       - name: Download Java results
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: junit-reports
           path: results/java

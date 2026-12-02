@@ -96,10 +96,6 @@ public class PlaywrightContext {
     return page;
   }
 
-  public Playwright playwright() {
-    return PLAYWRIGHT.get();
-  }
-
   /**
    * The API client for arrange and assert steps, created on first use and closed with the scenario.
    */

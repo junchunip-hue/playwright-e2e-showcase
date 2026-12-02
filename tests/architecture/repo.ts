@@ -38,6 +38,8 @@ export interface Workflow {
   name: string;
   on: Record<string, unknown>;
   concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
+  /** The workflow-level token permissions; undefined when the workflow does not declare them. */
+  permissions?: Record<string, string> | string;
   jobs: Record<string, Job>;
 }
 
@@ -58,7 +60,14 @@ export function workflows(): Workflow[] {
         : Array.isArray(doc.on)
           ? Object.fromEntries(doc.on.map((e: string) => [e, {}]))
           : (doc.on ?? {});
-    return { file: rel(file), name: doc.name ?? rel(file), on, concurrency: doc.concurrency, jobs: doc.jobs ?? {} };
+    return {
+      file: rel(file),
+      name: doc.name ?? rel(file),
+      on,
+      concurrency: doc.concurrency,
+      permissions: doc.permissions,
+      jobs: doc.jobs ?? {},
+    };
   });
 }
 

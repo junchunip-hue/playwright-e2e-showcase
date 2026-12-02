@@ -42,19 +42,21 @@ export default class TagGuard implements Reporter {
       for (const tag of test.tags) {
         this.counts.set(tag, (this.counts.get(tag) ?? 0) + 1);
         if (!known.has(tag) && !RUNNER_TAG.test(tag))
-          this.problems.push(`${describe(test)}: unknown tag ${tag} (register it in src/tags.ts)`);
+          this.problems.push(`${testLabel(test)}: unknown tag ${tag} (register it in src/tags.ts)`);
       }
 
       const tiers = test.tags.filter((t) => TIER_TAGS.includes(t as TagValue));
       if (tiers.length !== 1) {
         const found = tiers.length ? tiers.join(', ') : 'none';
-        this.problems.push(`${describe(test)}: needs exactly one tier tag of ${TIER_TAGS.join(', ')} (found ${found})`);
+        this.problems.push(
+          `${testLabel(test)}: needs exactly one tier tag of ${TIER_TAGS.join(', ')} (found ${found})`,
+        );
       }
 
       if (tiers.some((t) => WITHOUT_ID.includes(t as TagValue))) continue;
       const id = TEST_ID.exec(test.title)?.[1];
-      if (!id) this.problems.push(`${describe(test)}: title must start with a test-plan ID, e.g. "U6: ..."`);
-      else if (!planIds.has(id)) this.problems.push(`${describe(test)}: ID ${id} is not in docs/test-plan.md`);
+      if (!id) this.problems.push(`${testLabel(test)}: title must start with a test-plan ID, e.g. "U6: ..."`);
+      else if (!planIds.has(id)) this.problems.push(`${testLabel(test)}: ID ${id} is not in docs/test-plan.md`);
     }
 
     console.log(`Tag check: ${seen.size} tests`);
@@ -78,6 +80,6 @@ function testPlanIds(): Set<string> {
   return new Set([...plan.matchAll(/^\|\s*\**([ASUNC]\d+)\**\s*\|/gm)].map((m) => m[1]));
 }
 
-function describe(test: TestCase): string {
+function testLabel(test: TestCase): string {
   return `${test.location.file.replace(/.*[\\/]tests[\\/]/, 'tests/')}:${test.location.line} "${test.title}"`;
 }

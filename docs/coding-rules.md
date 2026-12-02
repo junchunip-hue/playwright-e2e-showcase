@@ -32,6 +32,8 @@ The PR gate is the `PR smoke` workflow: the `master` ruleset requires it, so no 
 | Java (`java/src`) | [Spotless](https://github.com/diffplug/spotless) with google-java-format (`java/pom.xml`) | 2-space indent, 100 columns, imports sorted (static first), unused and wildcard imports not allowed |
 | TypeScript, JavaScript, JSON, YAML | Prettier (`.prettierrc.json`) | 2-space indent, 120 columns, single quotes, trailing commas |
 | Import order (TS, JS) | ESLint `simple-import-sort` (`eslint.config.mjs`) | packages first, then relative imports, each group sorted |
+| Promises (TS) | ESLint, type-aware: `no-floating-promises`, `no-misused-promises`, `await-thenable` | every Playwright call is awaited: a missing `await` lets a step go on before the action happened |
+| Playwright usage (TS) | `eslint-plugin-playwright` on `src/` and `tests/` (steps count as test bodies) | no fixed waits, no `force`, web-first assertions; a Given or When step may assert nothing |
 | Gherkin (`features/`) | Prettier with `prettier-plugin-gherkin` | steps indented under the scenario, one tag per line, tables aligned |
 | Markdown | by hand | not reformatted, so prose keeps its own line breaks |
 

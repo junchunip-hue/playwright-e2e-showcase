@@ -12,6 +12,10 @@ concurrency:
   cancel-in-progress: true
 
 # Same Toolshop version as the PR gate (.github/actions/toolshop-start), so baselines always match it.
+# Least privilege: the token reads the repository and nothing else, unless a job asks for more (its own permissions).
+permissions:
+  contents: read
+
 jobs:
   update:
     # Same-repo PRs only: a fork's token cannot push to its branch.
@@ -22,7 +26,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
 
@@ -66,8 +70,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.commit.outputs.sha }}
+          PR: ${{ github.event.pull_request.number }}
         run: >-
-          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }}
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY"
           --body "Visual baselines committed as $SHA. GitHub runs no workflow on a commit pushed by Actions, so
           this commit has no PR checks yet, and the required checks block the merge without them. Review the PNGs,
           then push any commit to the branch (for example \`git commit --allow-empty -m 'Run PR checks' && git push\`)
@@ -77,11 +82,12 @@ jobs:
         if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr edit ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --remove-label update-snapshots
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label update-snapshots
 
       - name: Upload report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-baselines-report
           path: playwright-report/

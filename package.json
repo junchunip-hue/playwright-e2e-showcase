@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Playwright E2E and API tests for the Toolshop demo shop: scenarios written once in Gherkin, run in TypeScript (playwright-bdd) and Java (Cucumber-JVM), with CI against its own Toolshop.",
   "scripts": {
     "test": "bddgen && playwright test",

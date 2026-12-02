@@ -19,16 +19,18 @@ runs:
   steps:
     - name: Export Toolshop environment
       shell: bash
+      env:
+        INPUT_SPRINT: ${{ inputs.sprint }} # inputs reach scripts through env only, never interpolated into them
       run: |
         {
-          echo "SPRINT=${{ inputs.sprint }}"
+          echo "SPRINT=$INPUT_SPRINT"
           echo "DISABLE_LOGGING=true"
           echo "BASE_URL=http://localhost:4200"
           echo "API_URL=http://localhost:8091"
         } >> "$GITHUB_ENV"
 
     - name: Check out Toolshop
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: testsmith-io/practice-software-testing
         ref: ${{ inputs.ref }}
@@ -41,8 +43,10 @@ runs:
     - name: Pin the Angular CLI of the UI image
       shell: bash
       working-directory: toolshop
+      env:
+        SPRINT: ${{ inputs.sprint }}
       run: |
-        version=$(node -p "const p = require('./${{ inputs.sprint }}/UI/package.json');
+        version=$(node -p "const p = require('./' + process.env.SPRINT + '/UI/package.json');
           ((p.devDependencies || {})['@angular/cli'] || (p.dependencies || {})['@angular/cli'] || '').replace(/^[~^]/, '')")
         if [ -z "$version" ] || ! grep -q '@angular/cli@latest' _docker/ui.docker; then
           echo "::error::Cannot pin the Angular CLI (version '$version'): the Toolshop UI Dockerfile or package.json changed"
@@ -55,7 +59,9 @@ runs:
     # Without this, Laravel cannot write its file cache and data endpoints return 500.
     - name: Make Laravel storage writable
       shell: bash
-      run: chmod -R a+rwX "toolshop/${{ inputs.sprint }}/API/storage" "toolshop/${{ inputs.sprint }}/API/bootstrap/cache"
+      env:
+        SPRINT: ${{ inputs.sprint }}
+      run: chmod -R a+rwX "toolshop/$SPRINT/API/storage" "toolshop/$SPRINT/API/bootstrap/cache"
 
     - name: Start Toolshop containers
       shell: bash

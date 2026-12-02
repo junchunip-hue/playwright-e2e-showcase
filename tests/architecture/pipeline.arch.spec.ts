@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { expect, Tag, test } from '../../src/fixtures';
@@ -94,5 +94,46 @@ test.describe('Pipeline architecture', { tag: [Tag.smoke, Tag.architecture] }, (
       .map(({ where, step }) => `${where}: ${step.name ?? step.run?.split('\n')[0]}`);
 
     expect(offenders, 'browser installs outside the install-browsers action').toEqual([]);
+  });
+});
+
+// Supply-chain rules: what the pipeline runs and what its token may do are fixed in the repository, not by whoever
+// moves a tag or names a branch. Dependabot (github-actions) keeps the pinned versions current.
+test.describe('Pipeline supply chain', { tag: [Tag.smoke, Tag.architecture] }, () => {
+  test('N3: every external action is pinned to a full commit SHA, with its version as a comment', () => {
+    const unpinned = allSteps()
+      .filter(({ step }) => step.uses && !step.uses.startsWith('./') && !step.uses.startsWith('docker://'))
+      .filter(({ step }) => !/@[0-9a-f]{40}$/.test(step.uses!))
+      .map(({ where, step }) => `${where}: ${step.uses}`);
+    // The YAML parser drops comments: read the lines to check that every pin names its version for reviewers.
+    const unlabelled = [...workflows().map((w) => w.file), ...compositeActions().map((a) => a.file)].flatMap((file) =>
+      readFileSync(join(ROOT, file), 'utf8')
+        .split('\n')
+        .filter((line) => /uses:\s*[^.\s][^@\s]*@[0-9a-f]{40}/.test(line) && !/#\s*v\d+\.\d+\.\d+/.test(line))
+        .map((line) => `${file}: ${line.trim()}`),
+    );
+
+    expect(unpinned, 'actions referenced by a tag or branch (pin the commit SHA)').toEqual([]);
+    expect(unlabelled, 'pinned actions without "# vX.Y.Z"').toEqual([]);
+  });
+
+  test('N3: every workflow declares its token permissions', () => {
+    // Without a workflow-level block a job gets the repository's default token, which may be read-write everywhere.
+    const undeclared = workflows()
+      .filter((w) => w.permissions === undefined)
+      .map((w) => w.file);
+
+    expect(undeclared, 'workflows without a top-level permissions block').toEqual([]);
+  });
+
+  test('N3: no script interpolates inputs or event data', () => {
+    // `${{ }}` is pasted into the script before the shell runs it: a branch name or input with quotes or `$(...)`
+    // would run as code. Those values reach a script through env instead.
+    const UNTRUSTED = /\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref)/;
+    const offenders = allSteps()
+      .filter(({ step }) => UNTRUSTED.test(step.run ?? ''))
+      .map(({ where, step }) => `${where}: ${step.name ?? step.run?.split('\n')[0]}`);
+
+    expect(offenders, 'scripts with ${{ inputs.* }}, ${{ github.event.* }} or ${{ github.head_ref }}').toEqual([]);
   });
 });
