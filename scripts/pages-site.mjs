@@ -16,7 +16,7 @@ import { badges, kpis, percent } from './kpis.mjs';
 import { CODE_FONT, TEXT_FONT } from './report-fonts.mjs';
 // The site's navigation bar, the same on every page: back one level, or any level above.
 import { NAV_CSS, navBar, REPO } from './site-nav.mjs';
-import { readRequirements } from './traceability.mjs';
+import { ALIASES, readRequirements, resultIds } from './traceability.mjs';
 
 const [summaryFile, siteDir, feedbackFile] = process.argv.slice(2);
 if (!summaryFile || !siteDir) {
@@ -147,8 +147,6 @@ const runCounts = (runs) => {
 };
 const total = (runs) => (runs ? runs.passed + runs.flaky + runs.failed + runs.notRun + runs.skipped : 0);
 const rowRuns = (r) => (r ? r.passed + r.flaky + r.failed + r.notRun + r.skipped : 0);
-/** Test-plan aliases (docs/test-plan.md, "How IDs work"): one test, two IDs. U6 is the first journey, S1. */
-const ALIASES = { U6: 'S1' };
 const withAlias = (id) => (ALIASES[id] ? `${id} (${ALIASES[id]})` : id);
 /** The test plan's order: API, UI, journeys, then the TypeScript-only checks. */
 const LAYER = 'AUSN';
@@ -187,7 +185,7 @@ function traceability(s) {
   const LABEL = ['not covered', 'passed', 'passed, with a flaky test', 'a test did not run', 'a test failed'];
   const rows = reqs.map((r) => {
     // "U6 (S1)" is one test with two IDs: shown once, under the ID the results use.
-    const ids = r.tests.filter((t) => !r.tests.some((k) => ALIASES[k] === t));
+    const ids = resultIds(r);
     const tests = ids.map((t) => [withAlias(t), idState(byId.get(t))]);
     const ran = tests.filter(([, st]) => st.worst);
     const worst = Math.max(0, ...ran.map(([, st]) => st.worst));

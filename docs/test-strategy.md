@@ -79,11 +79,11 @@ Suites are selected by name (`SUITE=pr`), and a tag check keeps both honest
 ## 7. Two languages
 Scenarios are written once as Gherkin features (`features/`) and run by both suites through the same layers:
 steps → pages → modules ([ADR 0012](decisions/0012-gherkin-features-with-layered-steps.md)). Only the quality and
-architecture checks (N1–N4) are plain specs.
+architecture checks (N1–N5) are plain specs.
 
 TypeScript is the primary suite. Java runs the very same feature files (Cucumber-JVM on JUnit 5), so every scenario (A, U, S)
 has the same ID and tier in both, and each pipeline runs a TypeScript lane and a Java lane over the same scenarios; only the quality and architecture checks
-(N1–N4) are TypeScript-only ([ADR 0002](decisions/0002-typescript-primary-java-twin.md),
+(N1–N5) are TypeScript-only ([ADR 0002](decisions/0002-typescript-primary-java-twin.md),
 [ADR 0009](decisions/0009-every-journey-in-both-languages.md), [java.md](java.md)).
 
 ## 8. Out of scope (deliberately)

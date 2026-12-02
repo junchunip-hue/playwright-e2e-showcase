@@ -137,3 +137,55 @@ test.describe('Pipeline supply chain', { tag: [Tag.smoke, Tag.architecture] }, (
     expect(offenders, 'scripts with ${{ inputs.* }}, ${{ github.event.* }} or ${{ github.head_ref }}').toEqual([]);
   });
 });
+
+// The release gate (ADR 0019): its policy can only name what exists, and the nightly always decides it.
+test.describe('Release gate', { tag: [Tag.smoke, Tag.architecture] }, () => {
+  test("N3: the release gate's policy names only verdicts, priorities and checks that exist", () => {
+    const policy = JSON.parse(readFileSync(join(ROOT, 'release-gate.json'), 'utf8')) as {
+      allowedVerdicts: string[];
+      requirementPriorities: string[];
+      qualityChecks: string[];
+    };
+    // The verdicts scripts/pipeline-summary.mjs writes to summary.json.
+    const verdicts = ['passed', 'flaky', 'rerun', 'unverified', 'failed', 'none'];
+    const strategy = readFileSync(join(ROOT, 'docs', 'test-strategy.md'), 'utf8');
+    const priorities = new Set(
+      [...strategy.matchAll(/^\|\s*R\d+\s*\|(?:[^|]*\|){3}\s*([^|]+?)\s*\|/gm)].map((m) => m[1]),
+    );
+    const plan = readFileSync(join(ROOT, 'docs', 'test-plan.md'), 'utf8');
+    const nIds = new Set([...plan.matchAll(/^\|\s*(N\d+)\s*\|/gm)].map((m) => m[1]));
+
+    expect(priorities.size, 'no requirement rows found in docs/test-strategy.md').toBeGreaterThan(0);
+    expect(
+      policy.allowedVerdicts.filter((v) => !verdicts.includes(v)),
+      'unknown verdicts',
+    ).toEqual([]);
+    expect(
+      policy.requirementPriorities.filter((p) => !priorities.has(p)),
+      'priorities no requirement has',
+    ).toEqual([]);
+    expect(
+      policy.qualityChecks.filter((id) => !nIds.has(id)),
+      'checks missing from docs/test-plan.md',
+    ).toEqual([]);
+    expect(
+      [...nIds].filter((id) => !policy.qualityChecks.includes(id)),
+      'N checks in the test plan the gate ignores',
+    ).toEqual([]);
+  });
+
+  test('N3: the nightly decides the release gate after its summary, and publishes the attestation', () => {
+    const nightly = workflows().find((w) => w.file === '.github/workflows/nightly-regression.yml');
+    const steps = nightly?.jobs.summary?.steps ?? [];
+    const at = (pattern: RegExp): number => steps.findIndex((s) => pattern.test(s.run ?? ''));
+    const summary = at(/scripts\/pipeline-summary\.mjs/);
+    const gate = at(/scripts\/release-gate\.mjs\s+summary\.json\s+--out\s+release-attestation\.json/);
+
+    expect(summary, 'nightly › summary: the step that writes summary.json').toBeGreaterThanOrEqual(0);
+    expect(gate, 'nightly › summary: the step that runs scripts/release-gate.mjs').toBeGreaterThan(summary);
+    expect(
+      steps.some((s) => s.uses?.startsWith('actions/upload-artifact') && s.with?.path === 'release-attestation.json'),
+      'nightly › summary: release-attestation.json uploaded as an artifact',
+    ).toBe(true);
+  });
+});

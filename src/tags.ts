@@ -26,6 +26,7 @@ export const Tag = {
   loggedOut: '@logged-out', // Gherkin: the scenario starts without the shared signed-in session
   ownToolshop: '@own-toolshop', // needs our own Toolshop (e.g. its background jobs): skipped on the public demo
   performance: '@performance', // measures latency under load (N4): its own nightly job, alone on its Toolshop
+  security: '@security', // security hygiene of the API (N5, ADR 0020): no browser
 } as const;
 
 export type TagValue = (typeof Tag)[keyof typeof Tag];
@@ -70,6 +71,8 @@ export const SUITES = {
   shards: { exclude: [Tag.seed, Tag.control, Tag.performance] },
   /** The performance gate alone (N4): the nightly's performance job. */
   performance: { include: [Tag.performance] },
+  /** The API security hygiene checks alone (N5); the nightly runs them in its shards. */
+  security: { include: [Tag.security] },
   /** The failure control alone (C IDs): the nightly runs it separately and leaves it out of the verdict. */
   control: { include: [Tag.control] },
   /** Every test, the control included: for listing (`npm run check:tags`), never for a run that gates anything. */

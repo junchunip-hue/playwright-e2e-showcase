@@ -69,9 +69,8 @@ In test-plan order (A, then U, then S, then the failure control C):
 | C1 | API failure control: fails on purpose at step 2 of 4, steps 3 and 4 not run; a separate nightly step, never counted | `features/control/api-failure.feature` (shared, project `api`) | `RunCucumberTest` + `steps/api/ProductsApiSteps`; only with `-Dgroups=control -DexcludedGroups=` |
 | C2 | UI failure control: the same, with the screenshot taken at the failed step | `features/control/ui-failure.feature` (shared, project `chromium`) | `RunCucumberTest` + `steps/CommonSteps`, `ResilienceSteps`; `Hooks` takes the screenshot |
 
-TypeScript only, by design: accessibility (N2), visual (N1), architecture (N3) and API performance (N4). They check rendering, the
-API under load or the
-repository, not a scenario.
+TypeScript only, by design: accessibility (N2), visual (N1), architecture (N3), API performance (N4) and API security
+hygiene (N5). They check rendering, the API under load, the API's security hygiene or the repository, not a scenario.
 
 ## How the two stay in sync
 - **Parity is a CI rule.** `tests/architecture/parity.arch.spec.ts` fails when an A/U/S/C ID exists in only one

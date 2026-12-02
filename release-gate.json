@@ -1,0 +1,10 @@
+{
+  "$comment": "The release gate (ADR 0019): when a nightly run makes its commit a release candidate (GO). Read by scripts/release-gate.mjs, which writes release-attestation.json. Change it here only, in a PR that says why: the attestation records this file's hash, so a looser policy is visible in every decision made under it.",
+  "allowedVerdicts": ["passed"],
+  "maxFailed": 0,
+  "maxFlaky": 0,
+  "maxNotRun": 0,
+  "requirementPriorities": ["P1", "P2"],
+  "qualityChecks": ["N1", "N2", "N3", "N4", "N5"],
+  "scenariosInBothLanguages": true
+}

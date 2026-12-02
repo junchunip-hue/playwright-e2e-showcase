@@ -24,7 +24,7 @@ itself and would race S3.
 |---|---|---|---|
 | `pr-smoke.yml` | Every PR and push to `master` | **Static:** lint, format (Prettier), typecheck, `check:tags`, `check:steps`, `test:architecture` ([coding rules](coding-rules.md))<br/>**Then:** suite `pr` (smoke + a11y + visual) on API + Chromium, and in parallel the Java lane: Spotless format check, a dry run that binds every feature's steps (seconds, no browser), then the Java smoke suite | Chromium |
 | `pr-impact.yml` | Every PR push | Two PR comments, kept up to date: the **scenarios the change can affect** (with the steps and why, per language) and a **structure check** (architecture rules, types, Java compile and dry run, tags, steps, and every new dependency: does it follow the layers, does it close a cycle). Static, informative; see [PR impact comments](#pr-impact-comments) | none |
-| `nightly-regression.yml` | 02:00 UTC, manual, PRs that change it | Suite `nightly` (everything except the agents' seed and the failure controls): its suite `shards` (without N4) in 3 shards, N4 alone in its own job with k6 on the same budget ([ADR 0015](decisions/0015-api-performance-gate.md)), plus the full Java suite; then the failure controls C1 (API) and C2 (UI) in both languages, separately (fail on purpose, not counted) | Chromium, Firefox, WebKit |
+| `nightly-regression.yml` | 02:00 UTC, manual, PRs that change it | Suite `nightly` (everything except the agents' seed and the failure controls): its suite `shards` (without N4) in 3 shards, N4 alone in its own job with k6 on the same budget ([ADR 0015](decisions/0015-api-performance-gate.md)), plus the full Java suite; then the failure controls C1 (API) and C2 (UI) in both languages, separately (fail on purpose, not counted); last, the release gate: GO or NO-GO with `release-attestation.json` ([ADR 0019](decisions/0019-release-gate-and-attestation.md)) | Chromium, Firefox, WebKit |
 | `compose-stack.yml` | PRs that change `docker-compose.yml` or `scripts/stack.mjs`, manual | `npm run stack`: the pinned Toolshop and both suites' PR gate in Docker (visual tests excepted: their baselines belong to the CI runner's fonts), with no Actions building blocks ([ADR 0017](decisions/0017-portable-stack-and-aws-reference.md); on AWS: [reference architecture](aws-reference-architecture.md)) | Chromium (runner images) |
 | `update-visual-baselines.yml` | PR label `update-snapshots` | Regenerates Linux baselines, verifies them with a second run, commits them to the PR, and comments how to get PR checks on that commit (GitHub runs no workflow for a push made by Actions) | Chromium |
 
@@ -41,7 +41,7 @@ flowchart LR
   end
   subgraph NW["nightly-regression.yml"]
     direction LR
-    R["regression × 3 shards<br/>Chromium · Firefox · WebKit<br/>(+ failure controls C1, C2 in shard 1)"] --> M["merge-reports<br/>HTML + JSON"] --> S["summary<br/>verdict · commit status · badge"]
+    R["regression × 3 shards<br/>Chromium · Firefox · WebKit<br/>(+ failure controls C1, C2 in shard 1)"] --> M["merge-reports<br/>HTML + JSON"] --> S["summary<br/>verdict · commit status · badge ·<br/>release gate GO / NO-GO"]
     P["performance (API)<br/>N4 alone on its Toolshop<br/>+ k6, same budget"] --> M
     RJ["regression-java<br/>full suite (+ failure controls C1, C2)"] --> S
     S --> D["deploy-report<br/>landing page · TS report · Java report ·<br/>badges, master only"]
@@ -109,6 +109,7 @@ test run red or stall it:
 | `blob-report-<shard>`, `blob-report-control`, `blob-report-performance` | nightly | Results of each shard and of the failure controls, merged by `merge-reports` |
 | `k6-summary` | nightly | k6's summary of the same load and budget as N4 (`k6-summary.json`, console output) |
 | `xray-import` | nightly | The run in Xray's JSON import format: `xray-typescript.json`, `xray-java.json` |
+| `release-attestation` | nightly (90 days) | The release decision (`release-attestation.json`): GO or NO-GO, every check, the tested commit, the pinned Toolshop, the policy's hash and the SHA-256 of each result file judged |
 | `visual-baselines-report` | `update-snapshots` label | HTML report of the baseline run |
 
 **Nightly mechanics:** each shard boots its own Toolshop (no shared data between shards) and writes a blob report.
@@ -204,6 +205,12 @@ results and the Surefire XML reports and writes the run page's job summary:
   of the run.
 - The Actions run list shows only each job's result: a run with a flaky test is ✅ there. The verdict is in the
   summary, the commit status and the badges.
+- **Release gate** ([ADR 0019](decisions/0019-release-gate-and-attestation.md)). After the verdict,
+  `scripts/release-gate.mjs` checks the run against `release-gate.json`: verdict `passed`, no failed, flaky or not-run
+  test, every test of a P1 or P2 requirement passed in each language it runs in, N1–N5 passed, every scenario in both
+  languages. The decision is the commit status `release gate / nightly`, a section of the job summary, the artifact
+  `release-attestation` and, from `master`, `/release-attestation.json` on the site. A flaky night passes the verdict
+  but is NO-GO here, on purpose.
 - a **Mermaid diagram of the run**: the TypeScript and Java lanes with their counts; the setup nodes follow the job
   result, the result node the verdict above (so a nightly whose tests failed is red even though its report merge
   succeeded);

@@ -12,7 +12,7 @@ Chromium, Firefox and WebKit plus Java, and publishes both reports and a
 
 1. **Both languages, always.** Every scenario (A, U, S, C) runs in TypeScript **and** Java from the same feature file,
    with the same tier ([ADR 0009](docs/decisions/0009-every-journey-in-both-languages.md)). N tests (visual,
-   accessibility, architecture, API performance) are TypeScript only.
+   accessibility, architecture, API performance, API security) are TypeScript only.
 2. **A failing test stays a failure.** No known-issue markers, expected failures or skips to get green; a test that did
    not run counts as failed ([ADR 0013](docs/decisions/0013-failures-stay-failures.md)). Two deliberate cases are no
    precedent: the axe-rule list in `src/a11y/accessibility.ts`
@@ -25,7 +25,7 @@ Chromium, Firefox and WebKit plus Java, and publishes both reports and a
    the screenshot at the failed step plus the trace for browser tests, nothing for API tests. One known difference:
    TypeScript also keeps a video of a failed UI test ([ADR 0013](docs/decisions/0013-failures-stay-failures.md)).
 6. **CI never uses the public demo.** Toolshop is pinned in one place, `.github/actions/toolshop-start`.
-7. **IDs are never renumbered or reused.** Next free: A12, U12, S8, N5, C3 (U7–U11 and S7 are taken;
+7. **IDs are never renumbered or reused.** Next free: A12, U12, S8, N6, C3 (U7–U11 and S7 are taken;
    [how IDs work](docs/test-plan.md#how-ids-work)).
 8. **Never edit generated files:** `tests/features/` (by `bddgen`), `docs/steps.md` (by `npm run steps`). Hand-written
    tests are `*.spec.ts`: `bddgen` deletes every `*.spec.js` under `tests/`.
@@ -73,7 +73,8 @@ src/  (TypeScript)         java/src/test/java/com/showcase/  (Java)
   config/      ↔ config/       URLs and accounts (.env; the defaults are the public demo)
   tags.ts                      the only tag and suite registry: what the PR gate and the nightly run
   reporters/, a11y/, visual/ ↔ report/ScenarioLog, ActionLog, ActionAgent (feed the Java report)
-tests/         architecture/ (N3), quality/ (N1 visual, N2 a11y), performance/ (N4), auth.setup.ts, ui/seed.spec.ts (agents' seed)
+tests/         architecture/ (N3), quality/ (N1 visual, N2 a11y), performance/ (N4), security/ (N5), auth.setup.ts, ui/seed.spec.ts
+release-gate.json, scripts/release-gate.mjs   the nightly's GO/NO-GO policy and its attestation (ADR 0019)
 scripts/       suite runner, demo, format, step catalogue, CI summary, reports, Pages site, KPIs, Xray export, PR impact
 .github/       workflows/ (pr-smoke, pr-impact, nightly-regression, compose-stack, update-visual-baselines), actions/,
                pull_request_template.md, dependabot.yml
