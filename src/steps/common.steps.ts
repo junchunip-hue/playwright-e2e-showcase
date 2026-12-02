@@ -3,7 +3,7 @@ import { createCustomer } from '../data/customers';
 import { expect, Given, When } from '../fixtures';
 import { need } from './need';
 
-// Steps layer: Gherkin sentences bound to page methods. Steps used by more than one feature live here.
+// Steps layer: Gherkin sentences bound to page methods. The starting points that belong to no one area live here.
 // Wording and placement rules: docs/coding-rules.md#gherkin-steps; every step: docs/steps.md.
 // Java twin: java/src/test/java/com/showcase/steps/CommonSteps.java.
 

@@ -38,8 +38,9 @@ Key principles:
 - If multiple errors exist, fix them one at a time and retest
 - Provide clear explanations of what was broken and how you fixed it
 - You will continue this process until the test runs successfully without any failures or errors.
-- If the error persists and you have high level of confidence that the test is correct, mark this test as test.fixme()
-  so that it is skipped during the execution. Add a comment before the failing step explaining what is happening instead
-  of the expected behavior.
+- If the error persists and you have high level of confidence that the test is correct, leave the test failing: never
+  mark it test.fixme(), test.skip() or test.fail(), and never add a retry. In this project a failing test stays a failure
+  (docs/decisions/0013-failures-stay-failures.md). Report what the app does instead of the expected behavior, so a
+  person can record it as a finding.
 - Do not ask user questions, you are not interactive tool, do the most reasonable thing possible to pass the test.
 - Never wait for networkidle or use other discouraged or deprecated apis

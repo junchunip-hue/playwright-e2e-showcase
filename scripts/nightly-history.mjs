@@ -16,14 +16,20 @@ const TARGET = 5;
 
 const read = (file) => {
   try {
-    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    return file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   } catch {
     return null; // a broken file must not stop the report from publishing
   }
 };
 
-// The published history wins; the seed (runs before the history existed) is only used once.
-const history = read(previousFile) ?? read(seedFile) ?? [];
+// The published history wins; the seed (runs before the history existed) is only used when there is none. A history
+// file that is there but unreadable stops the run: falling back to the seed would publish a shorter history over it.
+const previous = read(previousFile);
+if (existsSync(previousFile) && !Array.isArray(previous)) {
+  console.error(`${previousFile} is not a readable history (a JSON array): not replacing the published one`);
+  process.exit(1);
+}
+const history = previous ?? read(seedFile) ?? [];
 if (VERDICT && VERDICT !== 'none' && !history.some((r) => String(r.id) === String(RUN_ID))) {
   history.push({
     run: Number(RUN_NUMBER),

@@ -262,7 +262,7 @@ npm run test:architecture   # pipeline/code rules, no browser
 npm run check:tags          # tag counts; fails on unknown tags, missing tier or ID
 npm run format              # code style for both languages (Spotless, Prettier, import order); format:check only checks
 npm run steps               # rebuild docs/steps.md; check:steps fails on a stale catalogue or an unused step
-npm test                    # everything but the failure controls (Chromium locally; ALL_BROWSERS=1 adds Firefox and WebKit)
+npm test                    # everything but the failure controls and the agents' seed (Chromium locally; ALL_BROWSERS=1 adds Firefox and WebKit)
 npm run report              # open the HTML report
 npm run demo                # live demo: U6 in a visible, slowed-down Chromium, trace kept (`npm run demo -- S2` for another ID, `-- C1` / `-- C2` for an API / UI failure)
 ```

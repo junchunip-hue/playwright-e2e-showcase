@@ -177,7 +177,8 @@ results and the Surefire XML reports and writes the run page's job summary:
   The verdict is also posted as a **commit status** (`test verdict / PR smoke`, `test verdict / nightly`): a green
   check with "✅ Passed: no failed and no flaky tests", a green check with "✅ Passed · ⚠️ 2 flaky: S5 firefox, A7
   api", or a red cross with "❌ Failed: …". It shows next to the commit (commit list, branch list) and in the PR's
-  checks, linked to the run. The Actions run list itself cannot show it: there GitHub draws only the run's own
+  checks, linked to the run (not for a PR from a fork, whose token is read-only: there the verdict stays in the run's
+  summary, as the PR impact comments do). The Actions run list itself cannot show it: there GitHub draws only the run's own
   result (passed or failed) and a title fixed when the run starts.
 - **What failed**, right under a red verdict: each failed job (linked), its failed step and the errors it reported
   (read from the run's jobs and their annotations by the "Collect failed jobs" step).
@@ -197,7 +198,10 @@ results and the Surefire XML reports and writes the run page's job summary:
 - **Clean streak.** On `master`, the nightly adds its verdict to `history.json` on Pages (read back from there on the
   next run; `scripts/nightly-history-seed.json` holds the runs before it existed) and publishes `streak.json`, the
   README's "clean nightlies" badge: passed runs in a row, the stability criterion of roadmap §5. Each entry also keeps the run's counted
-  test runs, flaky ones and whether the failure controls were caught, for the KPIs.
+  test runs, flaky ones and whether the failure controls were caught, for the KPIs. Only a 404 (nothing published
+  yet) starts from the seed: if the published history cannot be read (an outage after retries, a broken file), the
+  site is not published that night, so up to 90 nightlies are never replaced by the seed. The reports stay artifacts
+  of the run.
 - The Actions run list shows only each job's result: a run with a flaky test is ✅ there. The verdict is in the
   summary, the commit status and the badges.
 - a **Mermaid diagram of the run**: the TypeScript and Java lanes with their counts; the setup nodes follow the job

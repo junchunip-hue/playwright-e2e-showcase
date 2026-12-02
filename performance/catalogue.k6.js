@@ -17,9 +17,11 @@ export const options = {
       maxDuration: '5m',
     },
   },
+  // Only the measured load: setup()'s cold warm-up requests also feed http_req_duration, and the Playwright gate
+  // (tests/performance/api-latency.spec.ts) leaves its warm-up out of the budget too.
   thresholds: {
-    http_req_duration: [`p(95)<${budget.p95Ms}`],
-    http_req_failed: [`rate<=${budget.maxErrorRate}`],
+    'http_req_duration{scenario:catalogue}': [`p(95)<${budget.p95Ms}`],
+    'http_req_failed{scenario:catalogue}': [`rate<=${budget.maxErrorRate}`],
   },
   summaryTrendStats: ['p(50)', 'p(95)', 'max'],
 };
